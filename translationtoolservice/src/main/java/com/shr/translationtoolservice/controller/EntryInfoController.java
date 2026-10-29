@@ -1191,7 +1191,17 @@ public class EntryInfoController extends BaseController {
             comment = false;
         }
 
-        return checkResult(entryInfoService.setInfoByEntryList(entryInfoEntities,translateType,writeType,tag,comment,fileName,i18nUrl));
+        String resultMessage = entryInfoService.setInfoByEntryList(entryInfoEntities,translateType,writeType,tag,comment,fileName,i18nUrl);
+        HttpResponse<String> httpResponse = new HttpResponse<>();
+        httpResponse.setMessage(resultMessage);
+        if(resultMessage == ConstantInterface.OK_STR){
+            httpResponse.setCode(HttpResponse.Type.OK.getVal());
+            httpResponse.setType(HttpResponse.Type.OK);  
+        }else{
+            httpResponse.setCode(HttpResponse.Type.INTERNAL_ERROR.getVal());
+            httpResponse.setType(HttpResponse.Type.INTERNAL_ERROR);  
+        }
+        return httpResponse;
     }
 
     @PostMapping("/forrbiddenEntry")
