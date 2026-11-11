@@ -1,128 +1,268 @@
 <template>
   <div class="box" ref="box">
-    <SearchBox ref="search" @change="setTableHeight">
-      <template v-slot:form>
-        <a-form :model="search" name="horizontal_login" layout="inline" autocomplete="off" :label-col="labelCol">
-          <a-form-item label="词条" name="entry">
-            <a-input v-model:value="search.entry" placeholder="请输入词条"></a-input>
-          </a-form-item>
-          <a-form-item label="翻译" name="translate">
-            <a-input v-model:value="search.translate" placeholder="请输入翻译"></a-input>
-          </a-form-item>
-          <a-form-item label="翻译类型" name="translateType">
-            <a-select v-model:value="search.translateType" style="width: 186px" placeholder="请选择翻译类型" :options='translateTypes'
-              :fieldNames="{label:'name',value:'name'}" allowClear>
-            </a-select>
-          </a-form-item>
-          <a-form-item label="翻译状态" name="translateState">
-            <a-select v-model:value="search.translateState" style="width: 186px" placeholder="请选择翻译状态" :options='translateStates' allowClear>
-            </a-select>
-          </a-form-item>
-          <a-form-item label="可见范围" name="visualRange">
-            <a-select v-model:value="search.visualRange" style="width: 186px" placeholder="请选择可见范围" :options='visualRanges' allowClear>
-            </a-select>
-          </a-form-item>
-          <a-form-item label="校验类型" name="searchType">
-            <a-select v-model:value="search.searchType" style="width: 186px" placeholder="请选择校验类型" :options='searchTypes' allowClear>
-            </a-select>
-          </a-form-item>
-        </a-form>
-      </template>
-      <template v-slot:operate>
-        <ResetButton :size="'middle'" :search="search" :currentPage="pagination.current" @resetData="onResetData" />
-        <a-button type="primary" size="middle" @click="getSearchClick">查询</a-button>
-      </template>
-    </SearchBox>
-    <DataBox :title="tableTitle" :height="dataHeight" :showOperate="true">
-      <template v-slot:operate>
-        <div ref="button" v-if="true" style="margin-bottom:8px;display:flex;gap:10px">
-          <BatchSelectButton v-if="!isGetSykEntry" :size="'middle'" :columns="columns" :dataSource="dataSource" :getSearch="getSearch"
-            v-model:search="search" v-model:lastSearch="lastSearch" v-model:loading="loading" v-model:selectEntry="selectEntry"
-            v-model:selectedRows="selectedRows" v-model:selectedRowKeys="selectedRowKeys" v-model:batchSelectFlag="batchSelectFlag"
-            v-model:batchSelectVisible="batchSelectVisible" />
-
-          <a-popover trigger="click" placement="leftTop" :overlayStyle="overlayStyle">
-            <template #content>
-              <a-checkbox-group v-model:value="checkedColumn" @change="changeColumn">
-                <a-row v-for="item in checkboxList" :key="item.value">
-                  <a-col :span="24">
-                    <a-checkbox :value="item.value">
-                      {{ item.label }}
-                    </a-checkbox>
-                  </a-col>
-                </a-row>
-              </a-checkbox-group>
-            </template>
-            <a-button type="primary" size="middle"><template #icon>
-                <SettingOutlined />
-              </template>展示列</a-button>
-          </a-popover>
+    <div class="glossary-search">
+      <a-spin
+        :spinning="isCollectingSelection"
+        tip="正在全量加载查询结果，完成后可修改查询条件"
+        wrapper-class-name="glossary-search-mask"
+        role="status"
+        aria-live="polite"
+      >
+        <div
+          class="glossary-search-content"
+          :inert="isCollectingSelection ? '' : null"
+          :aria-disabled="isCollectingSelection"
+        >
+          <SearchBox ref="search">
+          <template v-slot:form>
+            <a-form
+              :model="search"
+              name="horizontal_login"
+              layout="inline"
+              autocomplete="off"
+              :label-col="labelCol"
+            >
+              <a-form-item label="词条" name="entry">
+                <a-input
+                  v-model:value="search.entry"
+                  placeholder="请输入词条"
+                  :disabled="isCollectingSelection"
+                ></a-input>
+              </a-form-item>
+              <a-form-item label="翻译" name="translate">
+                <a-input
+                  v-model:value="search.translate"
+                  placeholder="请输入翻译"
+                  :disabled="isCollectingSelection"
+                ></a-input>
+              </a-form-item>
+              <!-- <a-form-item label="翻译过滤" name="filter_translate">
+                <a-input v-model:value="search.filter_translate" placeholder="请输入翻译"></a-input>
+              </a-form-item> -->
+              <a-form-item label="翻译类型" name="type">
+                <a-select
+                  v-model:value="search.type"
+                  style="width: 186px"
+                  placeholder="请选择翻译类型"
+                  :options="translateTypes"
+                  :fieldNames="{ label: 'name', value: 'name' }"
+                  :disabled="isCollectingSelection"
+                  allowClear
+                >
+                </a-select>
+              </a-form-item>
+              <a-form-item label="翻译状态" name="translateState">
+                <TransStateSelect
+                  :translateState="search.translateState"
+                  @update:translateState="search.translateState = $event"
+                  :style="'width: 186px'"
+                  :placeholder="'请选择翻译状态'"
+                  :disabled="isCollectingSelection"
+                />
+              </a-form-item>
+              <a-form-item label="可见范围" name="visualRange">
+                <a-select
+                  v-model:value="search.visualRange"
+                  style="width: 186px"
+                  placeholder="请选择可见范围"
+                  :options="visualRanges"
+                  :disabled="isCollectingSelection"
+                  allowClear
+                >
+                </a-select>
+              </a-form-item>
+              <a-form-item label="校验类型" name="searchType">
+                <a-select
+                  v-model:value="search.searchType"
+                  style="width: 186px"
+                  placeholder="请选择校验类型"
+                  :options="searchTypes"
+                  :disabled="isCollectingSelection"
+                  allowClear
+                >
+                </a-select>
+              </a-form-item>
+            </a-form>
+          </template>
+          <template v-slot:operate>
+            <ResetButton
+              :size="'middle'"
+              :search="search"
+              :currentPage="pagination.current"
+              :disabled="isCollectingSelection"
+              @resetData="onResetData"
+            />
+            <a-button
+              type="primary"
+              size="middle"
+              :disabled="isCollectingSelection"
+              @click="getSearchClick"
+            >查询</a-button>
+          </template>
+          </SearchBox>
         </div>
+      </a-spin>
+    </div>
+    <DataBox
+      class="glossary-data-box"
+      :title="tableTitle"
+      :showOperate="true"
+    >
+      <template v-slot:operate>
+        <SelectionToolbar ref="button">
+          <SelectionToolbarButton
+            text="已选词条"
+            preset="selected"
+            :badge-count="selectionToolbarState.badgeCount"
+            :loading="selectionToolbarState.loading"
+            :disabled="selectionToolbarState.loading"
+            @click="viewSelectedEntries"
+          />
+          <SelectionToolbarButton
+            text="取消选择"
+            :disabled="selectionToolbarState.clearDisabled"
+            @click="clearSelectionState"
+          />
+          <ColumnFilter
+            v-model="checkedColumn"
+            :columns="columnSettingsList"
+            :overlay-style="overlayStyle"
+            button-size="small"
+            button-type="text"
+            col-pref-name="colPref-glossary"
+            :normal-width="150"
+            :need-filter="false"
+            @change="syncColumnsFromPref"
+          />
+          <BatchSelectModal
+            :visible="batchSelectVisible"
+            :data-source="selectEntry"
+            :selected-row-keys="selectedRowKeys"
+            :selected-rows="selectedRows"
+            @update:data-source="handleSelectedEntriesChange"
+            @update:selected-row-keys="selectedRowKeys = $event"
+            @update:selected-rows="handleSelectedEntriesChange"
+            @batch-select-close="batchSelectClose"
+            @batch-select-cancel="clearSelectionState"
+            @refresh="getSearch"
+          />
+        </SelectionToolbar>
       </template>
       <template v-slot:data>
-        <div style="width:100%;position: absolute;">
-          <a-table bordered class="ant-table-striped" :columns="columns" :data-source="dataSource" :row-key="record => record.id"
-            :scroll="tableHeight" :pagination='pagination' :loading="loading" :rowClassName="getRowClassName" ref="glossaryTable"
-            @resizeColumn="handleResizeColumn" :customRow="customRow"
-            :row-selection="batchSelectFlag ? { selectedRowKeys: selectedRowKeys, onChange: onSelectChange,onSelect:onSelect,onSelectAll:onSelectAll} : null">
-            <template #bodyCell="{ column, record,text}">
-              <template v-if="column.dataIndex === 'translate'">
-                <div>
-                  <template v-if="editableData[record.id]">
-                    <a-input v-model:value="editableData[record.id][column.dataIndex]" @pressEnter="editOK(record)" style="margin: -5px 0"
-                      @click="clickInput" />
-                  </template>
-                  <template v-else>
-                    {{ text }}
-                  </template>
-                </div>
+        <TableViewport
+          class="ant-table-striped table-cell-overflow"
+          :bordered="true"
+          adaptive-columns
+          :height="'100%'"
+          :scroll="tableHeight"
+          :columns="columns"
+          :data-source="dataSource"
+          :row-key="(record) => record.id"
+          :pagination="pagination"
+          :loading="loading"
+          :rowClassName="getRowClassName"
+          ref="glossaryTable"
+          :row-selection="{
+            columnWidth: 48,
+            selectedRowKeys: tableSelectedRowKeys,
+            onSelect: onSelect,
+            onSelectAll: onSelectAll,
+          }"
+        >
+            <template #headerCell="{ title, column }">
+              <TableHeaderHint
+                v-if="['tag', 'comment'].includes(column.dataIndex)"
+                :title="title"
+                :column="column"
+              />
+              <CellOverflowTooltip v-else-if="column.colValue" :content="title">
+                {{ title }}
+              </CellOverflowTooltip>
+            </template>
+            <template #bodyCell="{ column, record, text }">
+              <template v-if="column.dataIndex === 'entry'">
+                <TableCellText :text="formatCellText(text)" />
               </template>
-              <template v-if="column.dataIndex === 'translateState'">
-                <template v-if="record[column.dataIndex] === '0'">
-                  <a-badge color="#6BB8FF" /><span style="color:#6BB8FF">未翻译</span>
-                </template>
-                <template v-if="record[column.dataIndex] === '1'">
-                  <a-badge color="#FBB31F" /><span style="color:#FBB31F">待审核</span>
-                </template>
-                <template v-if="record[column.dataIndex] === '2'">
-                  <a-badge color="#ff0000" /><span style="color:#ff0000">审核不通过</span>
-                </template>
-                <template v-if="record[column.dataIndex] === '3'">
-                  <a-badge color="#36BF7D" /><span style="color:#36BF7D">已审核</span>
-                </template>
+              <template v-else-if="column.dataIndex === 'translate'">
+                <TableCellText
+                  :text="formatCellText(text)"
+                  :value="editableData[record.id]?.[column.dataIndex] ?? ''"
+                  :editing="!!editableData[record.id]"
+                  @dblclick="dbclickEdited(record.id)"
+                  @update:value="
+                    (val) => handleTranslateChange(val, record, column)
+                  "
+                />
               </template>
-              <template v-if="column.dataIndex === 'operation'">
+              <template v-else-if="column.dataIndex === 'translateState'">
+                <CellOverflowTooltip :content="getTranslateStateLabel(text)">
+                  <TransStateBadge :translateState="text" />
+                </CellOverflowTooltip>
+              </template>
+              <template v-else-if="column.dataIndex === 'operation'">
                 <div class="editable-row-operations">
                   <span v-if="editableData[record.id]">
-                    <a-button type="primary" ghost size="small" @click.stop="save(record.id)">保存</a-button>
-                    <a-button type="primary" ghost size="small" danger @click.stop="cancel(record.id)">取消</a-button>
+                    <a-button
+                      type="primary"
+                      ghost
+                      size="small"
+                      @click.stop="save(record.id)"
+                      >保存</a-button
+                    >
+                    <a-button
+                      type="primary"
+                      ghost
+                      size="small"
+                      danger
+                      @click.stop="cancel(record.id)"
+                      >取消</a-button
+                    >
                   </span>
                   <span v-else>
-                    <a-button type="primary" ghost size="small" @click.stop="viewRelation(record)">详情({{record.relationCount}})</a-button>
+                    <a-button
+                      type="primary"
+                      ghost
+                      size="small"
+                      @click.stop="viewRelation(record)"
+                      >详情({{ record.relationCount }})</a-button
+                    >
                   </span>
                 </div>
               </template>
+              <template v-else-if="column.dataIndex && column.dataIndex !== 'index'">
+                <CellOverflowTooltip :content="formatCellText(text)" />
+              </template>
             </template>
-          </a-table>
-        </div>
+        </TableViewport>
       </template>
     </DataBox>
   </div>
-  <RelationModal :visible="relationVisible" :currentData="relationData" @relationClose="relationClose"></RelationModal>
+  <RelationModal
+    :visible="relationVisible"
+    :currentData="relationData"
+    @relationClose="relationClose"
+  ></RelationModal>
 </template>
 <script>
 import { message, Modal } from "ant-design-vue";
 import locale from "ant-design-vue/es/date-picker/locale/zh_CN";
 import SearchBox from "@/components/search/searchBox.vue";
 import DataBox from "@/components/dataBox/index.vue";
+import TableViewport from "@/components/table/TableViewport/TableViewport.vue";
 import ResetButton from "@/components/Button/resetButton.vue";
-import BatchSelectButton from "@/components/Button/batchSelectButton.vue";
-import commen from "@/views/entry/common.js";
+import BatchSelectModal from "@/components/Button/batchSelectModal.vue";
+import TransStateSelect from "@/components/select/transStateSelect.vue";
+import TransStateBadge from "@/components/stateBadge/transStateBadge.vue";
 import RelationModal from "@/views/glossary/relationModal.vue";
+import Input from "@/components/cellEditor/input_IME.vue";
+import CellOverflowTooltip from "@/components/table/CellOverflowTooltip/CellOverflowTooltip.vue";
+import TableCellText from "@/components/table/TableCellText/TableCellText.vue";
+import TableHeaderHint from "@/components/table/TableHeaderHint/TableHeaderHint.vue";
+import { formatCellText } from "@/components/table/cellText";
+import { getTranslateStateLabel } from "@/constants/statusMaps.js";
 import { updateUserPartiality } from "@/http/api/userPartiality";
-import tableParam from "@/views/glossary/tableParam.js";
-
 import { cloneDeep, flatMap } from "lodash-es";
+import { onEditableCellInput } from "@/utils/validationUtils";
 import {
   PlusOutlined,
   DeleteOutlined,
@@ -133,35 +273,86 @@ import {
   ExclamationCircleOutlined,
   SettingOutlined,
 } from "@ant-design/icons-vue";
-
 import { getLanguage } from "@/http/api/translate";
 import {
   getSykEntry,
+  checkSameEntry,
   getSykNotUsed,
   checkSykEntry,
   updateSykEntry,
   getSykEntryRelation,
+  getSameEntryRelation,
 } from "@/http/api/glossary";
-import { getSearch } from "@/utils/tableUtils";
+import { cancelRequest } from "@/http/request";
+import { getRowClassName } from "@/utils/tableUtils";
+import { applyTable, syncColumnsFromPref as applyTableColumnsFromPref } from "@/components/ColumnFilter";
 import {
-  onSelectChange,
-  onSelect,
-  onSelectAll,
   pageChange,
-  clickInput,
-  setTableHeight,
-  handleResizeColumn,
-  getRowClassName,
-} from "@/utils/tableUtils";
-import { setModalAriaHidden } from "@/utils/commonUtils";
-import { defineComponent, ref, createVNode } from "vue";
+  collectAllPages,
+  refreshTableSelectionById,
+} from "@/utils/selectionUtils";
+import { createQueryVersionGuard } from "@/utils/queryVersionGuard";
+import SelectionToolbar from "@/components/selectToolBar/SelectionToolbar.vue";
+import SelectionToolbarButton from "@/components/selectToolBar/SelectionToolbarButton.vue";
+import { useSelectedEntries } from "@/components/selectToolBar/composables/useSelectedEntries";
+import { useSelectionOperations } from "@/components/selectToolBar/composables/useSelectionOperations";
+import { useSelectionToolbarState } from "@/components/selectToolBar/composables/useSelectionToolbarState";
+import { clickInput, setModalAriaHidden } from "@/utils/domUtils";
+import commonParam, {
+  glossaryParams,
+  glossaryAllCols,
+  glossaryPresets,
+} from "@/constants/commonParam.js";
+import ColumnFilter from "@/components/ColumnFilter/ColumnFilter.vue";
+import { defineComponent, ref, createVNode, nextTick } from "vue";
+
+const SEARCH_APIS = {
+  getSykEntry,
+  getSykNotUsed,
+  checkSameEntry,
+  checkSykEntry,
+};
+
+/**
+ * 等待 Vue 更新和浏览器下一帧布局完成。
+ * @param {Object} vm - 当前 Vue 组件实例。
+ * @returns {Promise<void>} 渲染稳定后结束。
+ */
+function waitForRender(vm) {
+  return vm.$nextTick().then(() => {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        resolve();
+      };
+      const timeoutId = setTimeout(finish, 64);
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => requestAnimationFrame(finish));
+      }
+    });
+  });
+}
+
 export default {
   components: {
     SearchBox,
     DataBox,
+    TableViewport,
     ResetButton,
-    BatchSelectButton,
+    BatchSelectModal,
+    SelectionToolbar,
+    SelectionToolbarButton,
+    TransStateSelect,
+    TransStateBadge,
     RelationModal,
+    Input,
+    CellOverflowTooltip,
+    TableCellText,
+    TableHeaderHint,
+    ColumnFilter,
     PlusOutlined,
     DeleteOutlined,
     CopyOutlined,
@@ -182,142 +373,35 @@ export default {
         state: null,
         visualRange: null,
         searchType: null,
+        filter_translate: null, // 翻译过滤字段
       },
       lastSearch: {}, // 存储上一次的查询条件
-      translateStates: [
-        { label: "未翻译", value: "0" },
-        { label: "待审核", value: "1" },
-        { label: "审核不通过", value: "2" },
-        { label: "已审核", value: "3" },
-      ],
-      visualRanges: [
-        { label: "通用平台部", value: "通用平台部" },
-        { label: "监控系统部", value: "监控系统部" },
-        { label: "装置开发部", value: "装置开发部" },
-        { label: "柔性输电系统部", value: "柔性输电系统部" },
-      ],
+      visualRanges: Object.values(commonParam.departmentMap).map((dept) => ({
+        label: dept.label,
+        value: dept.label,
+      })),
       searchTypes: [
         { label: "格式校验", value: "checkSykEntry" },
         { label: "空挂术语", value: "getSykNotUsed" },
+        { label: "查重自检", value: "checkSameEntry" },
         { label: "条件查询", value: "getSykEntry" },
       ],
       tableTitle: "术语列表",
-      dataHeight: 400,
-      tableHeight: { x: "100%", y: 0 },
+      // tableHeight: { x: "100%", y: 0 },
+      tableHeight: { x: "100%" },
       loading: false,
-      columns: [
-        {
-          title: "序号",
-          dataIndex: "index",
-          align: "center",
-          width: 80,
-          customRender: (text, record, index, column) => {
-            return (
-              text.index +
-              1 +
-              this.pagination.pageSize * (this.pagination.current - 1)
-            );
-          },
-          fixed: "left",
-          index: 0.1,
-        },
-        {
-          title: "词条",
-          dataIndex: "entry",
-          align: "center",
-          width: 150,
-          fixed: "left",
-          resizable: true,
-          index: 1,
-        },
-        {
-          title: "翻译",
-          dataIndex: "translate",
-          align: "center",
-          width: 150,
-          resizable: true,
-          index: 2,
-        },
-        {
-          title: "翻译类型",
-          dataIndex: "type",
-          align: "center",
-          width: 230,
-          resizable: true,
-          index: 3,
-        },
-        {
-          title: "翻译状态",
-          dataIndex: "translateState",
-          align: "center",
-          width: 180,
-          resizable: true,
-          index: 4,
-        },
-        // {
-        //   title: "翻译字符数",
-        //   dataIndex: "charLength",
-        //   align: "center",
-        //   width: 150,
-        //   index: 5,
-        // },
-        {
-          title: "可见范围",
-          dataIndex: "visualRange",
-          align: "center",
-          width: 150,
-          index: 6,
-        },
-        {
-          title: "词条审核员",
-          dataIndex: "entryAuditor",
-          align: "center",
-          width: 150,
-          index: 7,
-        },
-        // {
-        //   title: "公开状态",
-        //   dataIndex: "publicState",
-        //   align: "center",
-        //   width: 150,
-        //   index: 8,
-        // },
-        // {
-        //   title: "最大限制长度",
-        //   dataIndex: "maxLength",
-        //   align: "center",
-        //   width: 150,
-        //   index: 9,
-        // },
-        // {
-        //   title: "审核意见",
-        //   dataIndex: "auditSuggest",
-        //   align: "center",
-        //   width: 230,
-        //   ellipsis: true,
-        //   resizable: true,
-        //   index: 10,
-        // },
-        // {
-        //   title: "备注",
-        //   dataIndex: "remark",
-        //   align: "center",
-        //   width: 200,
-        //   index: 11,
-        // },
-        {
-          title: "操作",
-          dataIndex: "operation",
-          align: "center",
-          width: 150,
-          fixed: "right",
-          index: 12,
-        },
-      ],
+      columns: [],
       dataSource: [],
       selectedRowKeys: [],
       selectedRows: [],
       selectEntry: [], // 已存词条，很重要，用于批量选择
+      queryGuard: createQueryVersionGuard(),
+      selectionOperations: useSelectionOperations(),
+      selectedEntryOperations: useSelectedEntries(),
+      selectionScope: "",
+      selectionSettlingCount: 0,
+      activeSelectionRequestIds: [],
+      requestSequence: 0,
       editableData: {},
       translateTypes: [],
       pagination: {
@@ -331,42 +415,87 @@ export default {
       },
       relationVisible: false,
       relationData: [],
-      overlayStyle: tableParam.overlayStyle, // 展示列相关
-      checkboxList: tableParam.checkboxList,
-      checkedColumn: tableParam.checkedColumn,
-      batchSelectFlag: false, // 批量选择的显示（全选/反选）
+      overlayStyle: glossaryParams.overlayStyle,
+      columnSettingsList: [],
+      checkedColumn: [],
       isGetSykEntry: true,
+      isCheckSameEntry: false,
       batchSelectVisible: false,
-      apiFunctions: {
-        getSykEntry: this.getSykEntry,
-        getSykNotUsed: this.getSykNotUsed,
-        checkSykEntry: this.checkSykEntry,
-      },
-      requestId: null, // 存储校验按钮的http请求
+      inputRefs: {}, // 初始化一个对象用于存储输入框的 ref
     };
   },
+  computed: {
+    /**
+     * 返回当前页与待处理全量选择意图对应的行键。
+     * @returns {Array<string|number>} 当前页应显示为已选的行键。
+     */
+    tableSelectedRowKeys() {
+      // 读取守卫版本，使异步全量操作开始/结束时立即刷新投影。
+      this.selectionOperations.revision;
+      const committedIds = new Set(this.selectedRowKeys);
+      return this.dataSource
+        .map((row) => row.id)
+        .filter((id) => this.selectionOperations.project(
+          id,
+          this.selectionScope,
+          committedIds.has(id)
+        ));
+    },
+    /**
+     * 返回工具栏当前选择数量、徽标和清空按钮状态。
+     * @returns {Object} 选择工具栏状态。
+     */
+    selectionToolbarState() {
+      this.selectionOperations.revision;
+      return useSelectionToolbarState(
+        this.selectEntry,
+        this.selectionOperations.pendingCount > 0 || this.selectionSettlingCount > 0
+      );
+    },
+    /**
+     * 判断是否有全量选择操作仍在收集中。
+     * @returns {boolean} 查询条件是否需要临时禁用。
+     */
+    isCollectingSelection() {
+      this.selectionOperations.revision;
+      return this.selectionOperations.pendingCount > 0;
+    },
+  },
   mounted() {
-    let _this = this;
     this.$nextTick(() => {
+      // console.log("localStorage", localStorage);// 本地存储
+      // console.log("store data",this.$store.state.user.department);// Vuex存储数据
+      this.search.visualRange = this.$store.state.user.department; // 设置可见范围
+
       this.init();
       // 读取本地存储的用户偏好
-      const storedPreferences = localStorage.getItem(
-        "glossaryColumnPreferences"
-      );
-      if (storedPreferences) {
-        const preferences = JSON.parse(storedPreferences);
-        this.checkedColumn = preferences.displayColumn.split(",");
-        this.changeColumn(this.checkedColumn);
-      }
-      /** 控制table的高度 */
-      window.onresize = function () {
-        _this.setTableHeight();
-      };
+      applyTable(this, {
+        allCols: glossaryAllCols,
+        preset: glossaryPresets.glossary,
+        ctx: { pagination: this.pagination },
+        colPrefName: "colPref-glossary",
+        normalWidth: 150,
+        needFilter: false,
+      });
     });
   },
-  unmounted() {
-    //注销window.onresize事件
-    window.onresize = null;
+  /**
+   * 路由离开术语库时立即停止全量选择分页收集。
+   * @param {Object} to - 目标路由。
+   * @param {Object} from - 当前路由。
+   * @param {Function} next - 继续导航的回调。
+   * @returns {void} 无返回值。
+   */
+  beforeRouteLeave(to, from, next) {
+    this.stopSelectionCollection();
+    next();
+  },
+  /**
+   * 释放视口观察器并中止未完成的全量选择请求。
+   * @returns {void} 无返回值。
+   */
+  beforeUnmount() {
+    this.stopSelectionCollection();
   },
   watch: {
     "search.searchType": {
@@ -377,172 +506,283 @@ export default {
         } else {
           this.isGetSykEntry = true;
         }
+        if (newVal && newVal !== "checkSameEntry") {
+          this.isCheckSameEntry = false;
+        } else {
+          this.isCheckSameEntry = true;
+        }
       },
     },
   },
   methods: {
+    /**
+     * 将列偏好重新投影到表格后，按当前视口重新分配自适应列宽。
+     * @returns {void} 无返回值。
+     */
+    syncColumnsFromPref() {
+      applyTableColumnsFromPref(this);
+    },
     // 初始化
     init() {
-      this.setTableHeight();
       this.getLanguage();
       this.getSearchClick(); // 需要增加取消请求，再在初始化中调用，否则切换查询条件会发生覆盖
     },
-
-    // 展示列切换
-    changeColumn(checkedValue) {
-      this.checkedColumn = checkedValue;
-      this.checkboxList.forEach((value) => {
-        let checkedIndex = this.checkedColumn.findIndex(
-          (item) => item === value.value
-        );
-        let nowColumnIndex = this.columns.findIndex(
-          (item) => item.dataIndex === value.value
-        );
-        if (
-          (nowColumnIndex !== -1 && checkedIndex !== -1) ||
-          (nowColumnIndex === -1 && checkedIndex === -1)
-        ) {
-          return;
-        }
-        if (nowColumnIndex === -1 && checkedIndex !== -1) {
-          let newCol = {
-            title: value.label,
-            dataIndex: value.value,
-            align: "center",
-            width: 100,
-            resizable: true,
-            index: value.index,
-          };
-          this.columns.splice(-1, 0, newCol);
-        }
-        if (nowColumnIndex !== -1 && checkedIndex === -1) {
-          this.columns.splice(nowColumnIndex, 1);
-        }
-      });
-      this.columns.sort(function (a, b) {
-        return a.index - b.index;
-      });
-
-      // 记录
-      let data = {
-        displayColumn: checkedValue.join(","),
-      };
-      // this.recordPartiality(data);
-      localStorage.setItem("glossaryColumnPreferences", JSON.stringify(data)); // localStorage存储用户偏好
-    },
-
-    // 获取翻译语言
+    // 获取翻译语种
     getLanguage() {
       let data = {};
       getLanguage(data).then((res) => {
+        if (!res || !res.data || !Array.isArray(res.data.list)) {
+          this.translateTypes = [];
+          return;
+        }
         this.translateTypes = res.data.list;
       });
     },
     // 查询按钮点击事件
+    /**
+     * 提交新的术语库查询并清空旧查询范围选择。
+     * @returns {Promise<Array>} 新查询结果。
+     */
     getSearchClick() {
-      this.batchSelectFlag = false;
       this.pagination.current = 1;
-      this.getSearch();
+      return this.getSearch();
     },
-    // 查询事件
-    getSearch() {
+    /**
+     * 查询当前术语库范围，并只提交最新请求的结果。
+     * @returns {Promise<Array>} 当前页或本地完整结果。
+     */
+    async getSearch() {
+      const option = this.search.searchType || "getSykEntry";
+      const search = { ...this.search, searchType: option };
+      const scope = JSON.stringify({ option, search });
+      if (scope !== this.selectionScope) {
+        this.stopSelectionCollection();
+        this.selectionScope = scope;
+      }
+      const token = this.queryGuard.next();
       this.dataSource = [];
+      // 选择模式比较原始查询条件；默认空 searchType 仍由 option 解析为 getSykEntry。
+      this.lastSearch = { ...this.search };
+      this.loading = true;
+      try {
+        const response = await this.requestSearchPage(
+          option,
+          this.pagination.current,
+          this.pagination.pageSize,
+          search
+        );
+        if (!this.queryGuard.isCurrent(token)) return [];
+        const rows = option === "checkSykEntry"
+          ? response?.data
+          : response?.data?.list;
+        this.dataSource = Array.isArray(rows) ? rows : [];
+        this.pagination.total = option === "checkSykEntry"
+          ? this.dataSource.length
+          : Number(response?.data?.totalNum) || 0;
+        refreshTableSelectionById(this, this.dataSource);
+        this.selectEntry = this.selectedRows;
+        this.syncSelectionState();
+        await this.loadRelationInfo(this.dataSource, option, token);
+        await waitForRender(this);
+        return this.dataSource;
+      } catch (error) {
+        if (this.queryGuard.isCurrent(token)) {
+          this.dataSource = [];
+          this.pagination.total = 0;
+          message.error("查询失败：" + (error?.message || error));
+          await waitForRender(this);
+        }
+        return [];
+      } finally {
+        if (this.queryGuard.isCurrent(token)) this.loading = false;
+      }
+    },
+    /**
+     * 请求指定搜索类型的一页，不修改组件列表状态。
+     * @param {string} option - 搜索类型。
+     * @param {number} pageIndex - 页码。
+     * @param {number} pageSize - 每页数量。
+     * @param {Object} search - 当前查询条件快照。
+     * @param {boolean} [trackSelectionRequest] - 是否登记为可批量取消的全量选择请求。
+     * @returns {Promise<Object>} API 响应。
+     */
+    requestSearchPage(option, pageIndex, pageSize, search, trackSelectionRequest = false) {
+      const api = SEARCH_APIS[option];
+      if (!api) return Promise.resolve({ data: { list: [], totalNum: 0 } });
+      const requestId = `glossary-${++this.requestSequence}`;
+      if (trackSelectionRequest) this.activeSelectionRequestIds.push(requestId);
+      const request = api({ pageIndex, pageSize, requestId }, search);
+      if (!trackSelectionRequest) return request;
+      return request.finally(() => {
+        this.activeSelectionRequestIds = this.activeSelectionRequestIds.filter(
+          (activeRequestId) => activeRequestId !== requestId
+        );
+      });
+    },
+    /**
+     * 立即中止当前全量选择收集中的分页请求。
+     * @returns {void} 无返回值。
+     */
+    cancelSelectionRequests() {
+      const requestIds = this.activeSelectionRequestIds;
+      this.activeSelectionRequestIds = [];
+      requestIds.forEach((requestId) => cancelRequest(requestId));
+    },
+    /**
+     * 使所有待处理的全量选择操作失效并中止当前分页请求。
+     * @returns {void} 无返回值。
+     */
+    stopSelectionCollection() {
+      this.selectionOperations.invalidate();
+      this.cancelSelectionRequests();
+    },
+    /**
+     * 为当前行加载关联信息，忽略查询已过期后的回调。
+     * @param {Array<Object>} rows - 当前页行。
+     * @param {string} option - 搜索类型。
+     * @param {number} token - 列表查询版本。
+     * @returns {Promise<Array>} 所有关联请求的 settled 结果。
+     */
+    loadRelationInfo(rows, option, token) {
+      const requests = rows.map((row) => {
+        if (option === "getSykNotUsed" || (option === "checkSykEntry" && row.notUsedByEntryInfo)) {
+          row.relationCount = 0;
+          row.reslations = [];
+          return Promise.resolve();
+        }
+        const request = option === "checkSameEntry"
+          ? getSameEntryRelation(row)
+          : getSykEntryRelation([row]);
+        return Promise.resolve(request).then((response) => {
+          if (!this.queryGuard.isCurrent(token)) return;
+          row.relationCount = Array.isArray(response?.data?.list)
+            ? response.data.list.length
+            : 0;
+          row.reslations = response?.data?.list || [];
+        }).catch(() => {
+          if (!this.queryGuard.isCurrent(token)) return;
+          row.relationCount = 0;
+          row.reslations = [];
+        });
+      });
+      return Promise.allSettled(requests);
+    },
+    /**
+     * 同步已选行、行键和数量来源数组。
+     * @returns {void} 无返回值。
+     */
+    syncSelectionState() {
+      this.selectEntry = this.selectedEntryOperations.merge([], this.selectEntry);
+      this.selectedRows = this.selectEntry;
+      this.selectedRowKeys = this.selectEntry.map((row) => row.id);
+    },
+    /**
+     * 清空已选项并使进行中的全量操作失效。
+     * @returns {void} 无返回值。
+     */
+    clearSelectionState() {
+      this.stopSelectionCollection();
+      this.selectEntry = this.selectedEntryOperations.clear();
       this.selectedRows = [];
       this.selectedRowKeys = [];
-      this.selectEntry = [];
-      // 接口方法集合
-      const apiFunctions = {
-        getSykEntry: this.getSykEntry,
-        getSykNotUsed: this.getSykNotUsed,
-        checkSykEntry: this.checkSykEntry,
-      };
-      // 选项赋值
-      let option = "";
-      if (!this.search.searchType) {
-        option = "getSykEntry"; // 默认选项
-      } else {
-        option = this.search.searchType;
+      this.batchSelectVisible = false;
+    },
+    /**
+     * 打开已选词条列表。
+     * @returns {void} 无返回值。
+     */
+    viewSelectedEntries() {
+      this.batchSelectVisible = true;
+      setModalAriaHidden(this, document);
+    },
+    /**
+     * 关闭已选词条列表。
+     * @returns {void} 无返回值。
+     */
+    batchSelectClose() {
+      this.batchSelectVisible = false;
+    },
+    /**
+     * 同步已选弹窗返回的词条对象及行键。
+     * @param {Array<Object>} rows - 弹窗变更后的已选词条。
+     * @returns {void} 无返回值。
+     */
+    handleSelectedEntriesChange(rows) {
+      this.selectEntry = this.selectedEntryOperations.merge([], rows);
+      this.syncSelectionState();
+    },
+    /**
+     * 应用单行选择并记录其操作顺序。
+     * @param {Object} record - 当前行。
+     * @param {boolean} selected - 最终选择状态。
+     * @returns {void} 无返回值。
+     */
+    onSelect(record, selected) {
+      this.selectionOperations.record(record.id, selected, this.selectionScope);
+      this.selectEntry = this.selectedEntryOperations.apply(
+        this.selectEntry,
+        [record],
+        selected
+      );
+      this.syncSelectionState();
+    },
+    /**
+     * 异步选择或移除当前查询的全部结果页。
+     * @param {boolean} selected - 是否选择当前查询结果。
+     * @returns {Promise<void>} 选择请求完成后结束。
+     */
+    async onSelectAll(selected) {
+      if (!this.selectionScope) return;
+      if (this.selectionOperations.pendingCount > 0) {
+        this.stopSelectionCollection();
       }
-      // 记录上次查询条件
-      const currentSearch = { ...this.search };
-      currentSearch.searchType = option;
-      // console.log("当前查询条件：", currentSearch);
-      this.lastSearch = currentSearch;
-
-      // 入参+请求体
-      this.search.type = this.search.translateType;
-      let params = {
-        params: {
-          pageIndex: this.pagination.current,
-          pageSize: this.pagination.pageSize,
-          requestId: `${option}-${Date.now().toString(16)}`,
-        },
-        data: this.search,
-        lastRequestId: this.requestId, // 获取上一次的请求对象requestId
-      };
-      this.requestId = params.params.requestId; // 保存当前请求对象的requestId
-      // console.log(`上次id:${params.lastRequestId};当前id:${this.requestId}`);
-
-      // 调用getSearch方法
-      getSearch(this, params, option, apiFunctions);
-    },
-    // 条件查询
-    getSykEntry(params, data, lastRequestId) {
-      return getSykEntry(params, data, lastRequestId).then((res) => {
-        if (!res) {
-          return;
-        }
-        this.dataSource = res.data.list;
-        this.pagination.total = res.data.totalNum;
-        for (let item of this.dataSource) {
-          // if (!item.type) item.type = "英文"; // 后端BUG，type字段为空
-          getSykEntryRelation([item]).then((res) => {
-            item["relationCount"] = res.data.list.length;
-            item["reslations"] = res.data.list;
-          });
-        }
-      });
-    },
-    // 空挂术语查询
-    getSykNotUsed(params, data, lastRequestId) {
-      return getSykNotUsed(params, data, lastRequestId).then((res) => {
-        if (!res) {
-          return;
-        }
-        this.dataSource = res.data.list;
-        this.pagination.total = res.data.totalNum;
-        for (let item of this.dataSource) {
-          // if (!item.type) item.type = "英文"; // 后端BUG，type字段为空
-          // 空挂术语的详情都是0
-          item["relationCount"] = 0;
-          item["reslations"] = [];
-        }
-      });
-    },
-    // 格式校验查询
-    checkSykEntry(params, data, lastRequestId) {
-      return checkSykEntry(params, data, lastRequestId).then((res) => {
-        if (!res) {
-          return;
-        }
-        this.dataSource = res.data;
-        this.pagination.total = this.dataSource.length;
-        for (let item of this.dataSource) {
-          // if (!item.type) item.type = "英文"; // 后端BUG，type字段为空
-          if (item.notUsedByEntryInfo) {
-            item["relationCount"] = 0;
-            item["reslations"] = [];
-          } else {
-            getSykEntryRelation([item]).then((res) => {
-              item["relationCount"] = res.data.list.length;
-              item["reslations"] = res.data.list;
-            });
-          }
-        }
-      });
+      const operation = this.selectionOperations.begin(this.selectionScope, selected);
+      this.selectionSettlingCount += 1;
+      const search = this.lastSearch && Object.keys(this.lastSearch).length
+        ? { ...this.lastSearch }
+        : { ...this.search, searchType: this.search.searchType || "getSykEntry" };
+      const option = search.searchType || "getSykEntry";
+      const shouldContinue = () => this.selectionOperations.isCurrent(
+        operation,
+        this.selectionScope
+      );
+      try {
+        const rows = option === "checkSykEntry"
+          ? this.dataSource
+          : await collectAllPages(
+              (pageIndex, pageSize) => this.requestSearchPage(
+                option,
+                pageIndex,
+                pageSize,
+                search,
+                true
+              ),
+              100,
+              shouldContinue
+            );
+        if (!shouldContinue()) return;
+        this.selectEntry = this.selectionOperations.resolve(
+          operation,
+          rows,
+          this.selectEntry,
+          this.selectionScope
+        );
+        this.syncSelectionState();
+      } catch (error) {
+        const isCurrent = this.selectionOperations.isCurrent(
+          operation,
+          this.selectionScope
+        );
+        this.selectionOperations.reject(operation);
+        if (isCurrent) message.error("全量选择失败：" + (error?.message || error));
+      } finally {
+        await waitForRender(this);
+        this.selectionSettlingCount = Math.max(this.selectionSettlingCount - 1, 0);
+      }
     },
     // 保存
     save(id) {
+      this.loading = true;
       updateSykEntry([this.editableData[id]])
         .then((res) => {
           message.success("编辑成功！");
@@ -550,20 +790,27 @@ export default {
           this.getSearch();
         })
         .catch((err) => {
-          message.error("编辑失败！",err.message);
+          message.error("编辑失败！", err.message);
+        })
+        .finally(() => {
+          this.loading = false;
         });
     },
     // 取消
     cancel(id) {
       delete this.editableData[id];
     },
+    formatCellText,
+    getTranslateStateLabel,
     // 回车编辑框
     editOK(record) {
       this.save(record.id);
       // record.translate = this.editableData[record.id].translate;
       // delete this.editableData[record.id];
     },
-
+    handleTranslateChange(value, record, column) {
+      onEditableCellInput(this, record.id, column.dataIndex, value);
+    },
     // 查看详情
     viewRelation(record) {
       this.relationData = record.reslations;
@@ -575,7 +822,33 @@ export default {
     relationClose() {
       this.relationVisible = false;
     },
+    // 聚焦单元格
+    focusCell(recordId) {
+      // console.log("聚焦单元格", recordId);
+      nextTick(() => {
+        const inputElement = this.inputRefs[recordId];
+        if (inputElement) {
+          const input = inputElement.input;
+          // console.log("input", input);
+          if (input) {
+            input.focus();
+            const length = input.value.length;
+            // console.log("input.value", input.value);
+            // 设置光标位置到文本末尾
+            input.setSelectionRange(length, length);
+          }
+        }
+      });
+    },
+    // 双击未打开编辑状态的单元格
+    dbclickEdited(recordId) {
+      this.editableData[recordId] = cloneDeep(
+        this.dataSource.filter((item) => recordId === item.id)[0]
+      );
+      // console.log("editableData", this.editableData[recordId]);
 
+      this.focusCell(recordId); // 调用点击编辑方法
+    },
     // 添加表格行点击事件
     customRow(record, index) {
       return {
@@ -601,40 +874,15 @@ export default {
     clickInput(event) {
       clickInput(this, event);
     },
-    // 动态设置表格高度
-    setTableHeight() {
-      setTableHeight(this, 8, 150, 30); // 调用工具函数
-    },
-    // 表格列可伸缩
-    handleResizeColumn(w, col) {
-      return handleResizeColumn(w, col); // 调用工具函数
-    },
     // 设置表格每一行的 class
     getRowClassName(record, index) {
       return getRowClassName(record, index, this.selectedRowIndex); // 调用工具函数
     },
-    // 复选框选择事件
-    onSelectChange(selectedRowKeys, selectedRows) {
-      onSelectChange(this, selectedRowKeys, selectedRows);
-    },
-    // 复选框点击事件
-    onSelect(record, selected) {
-      onSelect(this, record, selected, this.batchSelectFlag);
-    },
-    // 复选框当前页全选/反选框点击事件
-    onSelectAll(selected, selectedRows, changeRows) {
-      onSelectAll(
-        this,
-        selected,
-        selectedRows,
-        changeRows,
-        this.batchSelectFlag
-      );
-    },
     // 分页切换
     pageChange(page, pageSize) {
-      // console.log("pageChange", page, pageSize);
-      if (this.isGetSykEntry)
+      // console.log("pageChange", page, pageSize, );
+      if (this.isGetSykEntry || this.isCheckSameEntry)
+        // 条件查询||查重自检时，根据分页信息回调查询函数
         // if (!this.search.searchType || this.search.searchType == "getSykEntry")
         pageChange(this, page, pageSize, this.getSearch);
       // 需要回调查询接口，否则一次查询出所有数据，对前端压力太大了，所以每次分页查询只查询当前页的数据
@@ -651,8 +899,73 @@ export default {
   width: 100%;
   height: 100%;
   padding: 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   // border: 1px solid red;
+  /* 换行后每个表单项的间距 */
+  & :deep(.search .form .ant-row) {
+    margin-bottom: 8px !important;
+  }
 }
+
+.box :deep(.search) {
+  flex: 0 0 auto;
+}
+
+.glossary-search {
+  flex: 0 0 auto;
+}
+
+.glossary-data-box {
+  display: flex;
+  flex: 1 1 0;
+  height: 0 !important;
+  min-height: 0;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.glossary-data-box :deep(.title) {
+  flex: 0 0 32px;
+}
+
+.glossary-data-box :deep(.content) {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.glossary-data-box :deep(.operateBox) {
+  flex: 0 0 auto;
+}
+
+.glossary-data-box :deep(.data) {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.glossary-data-box :deep(.data > .table-viewport) {
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.glossary-data-box :deep(.ant-table-selection-column) {
+  box-sizing: border-box;
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+  padding-right: 4px !important;
+  padding-left: 4px !important;
+}
+
 </style>
 <style lang="less">
 .editable-cell {

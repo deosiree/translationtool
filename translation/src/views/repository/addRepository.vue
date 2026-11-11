@@ -56,6 +56,14 @@
       :row-selection="{ selectedRowKeys: selectedRowKeys, onChange: onSelectChange, getCheckboxProps: getCheckboxProps}"
       :row-key="record => record.id" :scroll="{x:'100%' , y: '350px'}" :pagination='false'
       :row-class-name="(_record, index) => (index % 2 === 1 ? 'table-striped' : null)" ref="table" bordered>
+      <template #headerCell="{ title, column }">
+        <TableHeaderHint
+          v-if="['tag', 'comment'].includes(column.dataIndex)"
+          :title="title"
+          :column="column"
+        />
+        <span v-else>{{ title }}</span>
+      </template>
       <template #bodyCell="{ column, text , record}">
         <template v-if="column.dataIndex === 'version'">
           <div>
@@ -85,6 +93,7 @@
 import "@/assets/style/common.less";
 import { message, TreeSelect } from "ant-design-vue";
 import Modal from "@/components/modal/index.vue";
+import TableHeaderHint from "@/components/table/TableHeaderHint/TableHeaderHint.vue";
 import { cloneDeep } from "lodash-es";
 import { BookOutlined, PlusOutlined } from "@ant-design/icons-vue";
 import {
@@ -98,12 +107,13 @@ import {
   createVersionTable,
   getVersionTableByCondition,
 } from "@/http/api/versionTable";
-import { setModalAriaHidden } from "@/utils/commonUtils";
+import { setModalAriaHidden } from "@/utils/domUtils";
 export default {
   components: {
     BookOutlined,
     PlusOutlined,
     Modal,
+    TableHeaderHint,
   },
   emits: ["afterClose"],
   props: {
@@ -122,7 +132,6 @@ export default {
   data() {
     return {
       SHOW_PARENT: TreeSelect.SHOW_PARENT,
-      user: {},
       visible: false,
       modalWidth: "450px",
       modalTitle: "生成版本库",
@@ -143,15 +152,6 @@ export default {
         // {title: "序号",dataIndex: 'index',align:'center',width:70,customRender: (text, record, index, column) => {
         //     return text.index + 1
         // },fixed: 'left'},
-        {
-          title: "Abbr",
-          dataIndex: "abbr",
-          width: 150,
-          fixed: "left",
-          customCell: (record, rowIndex, column) => ({
-            colSpan: record.flag != "col" ? 1 : 17,
-          }),
-        },
         {
           title: "版本",
           dataIndex: "version",
@@ -278,6 +278,15 @@ export default {
           ],
         },
         {
+          title: "Abbr",
+          dataIndex: "abbr",
+          width: 150,
+          fixed: "left",
+          customCell: (record, rowIndex, column) => ({
+            colSpan: record.flag != "col" ? 1 : 17,
+          }),
+        },
+        {
           title: "备注",
           dataIndex: "remark",
           align: "center",
@@ -314,7 +323,6 @@ export default {
     };
   },
   mounted() {
-    this.user = this.$store.state.user;
   },
   methods: {
     // 添加版本单元格双击可编辑事件
@@ -360,6 +368,8 @@ export default {
     // 合并单元格
     getCheckboxProps(record) {
       if (record.flag != "col") {
+        // 默认行为：不隐藏 checkbox
+        return {};
       } else {
         return {
           props: {
@@ -406,7 +416,7 @@ export default {
         pageSize: -1,
       };
       let data = {
-        department: this.user.department,
+        department: this.$store.state.user?.department,
       };
       getVersionTableByCondition(params, data).then((res) => {
         this.repositoryList = [];

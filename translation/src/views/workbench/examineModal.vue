@@ -1,207 +1,96 @@
 <template>
-  <CustomModal :visible="visible" :modalTitle="modalTitle" :modalWidth="modalWidth" :fullFlag="true" :okLoading="saveLoading" okText="保存"
-    @handleClose="handleClose" @handleOK="handleOK" @afterClose="afterClose" @setTableHeight="setTableHeight">
+  <PipeShell
+    :visible="visible"
+    :modalTitle="modalTitle"
+    :okLoading="loading"
+    okText="保存"
+    @handleClose="handleClose"
+    @handleOK="handleOK"
+    @afterClose="afterClose"
+    @setTableHeight="setTableHeight"
+  >
     <div class="content">
-      <div class="taskInfo">
-        <div class="taskItem">任务名称：{{task.name}}</div>
-        <div class="taskItem">产品名称：{{task.productName}}</div>
-        <div class="taskItem">上级分类名称：{{task.classifyName}}</div>
-        <div class="taskItem">翻译语种：{{task.translateType}}</div>
-      </div>
-      <div class="form">
+      <!-- 工具栏壳：校验规则 + 查询/批量审核 + 展示列/CoverButton + 过滤语种 -->
+      <PipelinePanel
+        :task="task"
+        :table-host="this"
+        :columns="columns"
+        :data-source="dataSource"
+        :loading="loading || queryLoading"
+        :row-selection="examineRowSelection"
+        :pagination="pagination"
+        :scroll="tableHeight"
+        :custom-row="doubleClick"
+        :edit="examineEditCols"
+        :editable-data="editableData"
+        :cell-errors="cellErrors"
+        @columns-change="syncColumnsFromPref"
+        @cell-input="onCellInput"
+        @save-edit="edit"
+        @cancel-edit="cancel"
+        @audit-pass="passTagChange"
+        @audit-reject="rejectTagChange"
+        ref="workTable"
+      >
+        <template #taskExtra>
+          <RulesDropdown :options="rulesOptions" @update:options="rulesOptions"></RulesDropdown>
+        </template>
         词条：
         <a-textarea v-model:value="keyWords" style="width:300px" size="small" placeholder='请输入词条搜索' :auto-size="{ minRows: 1 }" />
         <span style="margin-left:10px">词条状态：</span>
-        <a-select v-model:value="entryState" size="small" style="width: 300px" allowClear>
-          <a-select-option value="1">待审核</a-select-option>
-          <a-select-option value="2">审核不通过</a-select-option>
-          <a-select-option value="3">审核通过</a-select-option>
-        </a-select>
+        <EntryStateSelect :entryState="entryState" @update:entryState="entryState = $event" :size="'small'" :style="'width: 300px'"
+          :filter="new Set(['0'])" />
         <a-button type="primary" size="small" style="margin-left:8px" @click="getTaskEntry">查询</a-button>
-        <!-- <a-button type="primary" size="small" style="margin-left:8px" @click="selectAll">{{selectAllName}}</a-button> -->
-        <a-button type="primary" size="small" style="margin-left:8px" class="resetBtn" @click="pass">通过</a-button>
-        <a-button type="primary" size="small" style="margin-left:8px" class="rejectBtn" @click="reject">驳回</a-button>
+        <AuditButtons @pass="pass" @reject="reject" />
         <a-button type="primary" size="small" danger style="margin-left:8px" @click="deleteTaskEntry">删除</a-button>
-        <!-- <a-button type="primary" size="small" style="margin-left:8px" class="resetBtn" @click="aggregation">聚合</a-button>
-                <a-button type="primary" size="small" style="margin-left:8px" class="yellowBtn" @click="cancelAggregation">取消聚合</a-button> -->
-        <a-popover trigger="click" placement="leftTop" :overlayStyle="overlayStyle">
-          <template #content>
-            <a-checkbox-group v-model:value="checkedColumn" @change="changeColumn">
-              <a-row v-for="item in checkboxList" :key="item.value">
-                <a-col :span="24">
-                  <a-checkbox :value="item.value">
-                    {{ item.label }}
-                  </a-checkbox>
-                </a-col>
-              </a-row>
-            </a-checkbox-group>
-          </template>
-          <a-button type="primary" size="small" style="margin-left:auto"><template #icon>
-              <SettingOutlined />
-            </template>展示列</a-button>
-        </a-popover>
-      </div>
-      <a-table bordered class="ant-table-striped" :columns="columns" :data-source="dataSource" :row-selection="{ selectedRowKeys: selectedRowKeys, 
-                onChange: onSelectChange,
-                checkStrictly: false,
-                selections:[
-                    {key:'selectAll',text:'全部选择',onSelect:selectAllEntry},
-                    {key:'clearAll',text:'取消选择',onSelect:clearAllEntry}
-                ]
-            }" :row-key="record => record.id" :scroll="tableHeight" :pagination='pagination' :loading="loading" :rowClassName="getRowClassName"
-        :customRow="doubleClick" :expandIconColumnIndex="2" ref="workTable" @resizeColumn="handleResizeColumn" @change="handleTableChange">
-        <template #bodyCell="{ column, text, record }">
-          <template v-if="column.dataIndex === 'entry'">
-            <span v-text="text?text.replace(/\n/g, '\\n'):text"></span>
-          </template>
-          <template v-if="['english','russian','spanish','french'].includes(column.dataIndex)">
-            <div>
-              <template v-if="editableData[record.id]">
-                <a-form :model="editableData[record.id]" :rules="rules[record.id]" :ref="'form'+record.id.replaceAll('-','')+column.dataIndex"
-                  autocomplete="off">
-                  <a-form-item :name="column.dataIndex">
-                    <a-input v-model:value="editableData[record.id][column.dataIndex]" style="margin: -5px 0" @pressEnter="inputPressEnter(record)" />
-                  </a-form-item>
-                </a-form>
-              </template>
-              <template v-else>
-                {{ text }}
-              </template>
-            </div>
-          </template>
-          <template v-if="['chineseInterpretation','englishInterpretation','auditSuggess','diFileName','comment'].includes(column.dataIndex)">
-            <div>
-              <template v-if="editableData[record.id]">
-                <a-input v-model:value="editableData[record.id][column.dataIndex]" style="margin: -5px 0" @pressEnter="inputPressEnter(record)" />
-              </template>
-              <template v-else>
-                {{ text }}
-              </template>
-            </div>
-          </template>
-          <template v-if="column.dataIndex === 'tag'">
-            <div>
-              <template v-if="editableData[record.id]">
-                <a-input v-model:value="editableData[record.id][column.dataIndex]" style="margin: -5px 0;width:90%"
-                  @pressEnter="inputPressEnter(record)" />
-                <a-tooltip placement="top">
-                  <template #title>
-                    <span>多个Tag按分号分割！</span>
-                  </template>
-                  <InfoCircleOutlined style="margin-left:3px" />
-                </a-tooltip>
-              </template>
-              <template v-else>
-                <!-- {{ text }} -->
-                <span>
-                  <a-tag v-for="(tag,index) in companyCut(text)" :key="index" color="cyan" class="tag-content">
-                    {{tag}}
-                  </a-tag>
-                </span>
-              </template>
-            </div>
-          </template>
-          <template v-else-if="column.dataIndex === 'audit'">
-            <div class="editable-row-operations">
-              <span>
-                <a-checkable-tag :checked="record.auditState === 1" :class="record.auditState === 1 ? 'passTagChecked' : 'passTag' "
-                  @change="passTagChange(record)">通过</a-checkable-tag>
-                <a-checkable-tag :checked="record.auditState === 0" :class="record.auditState === 0 ? 'rejectTagChecked' : 'rejectTag'"
-                  @change="rejectTagChange(record)">驳回</a-checkable-tag>
-              </span>
-            </div>
-          </template>
-          <template v-if="column.dataIndex === 'entryState'">
-            <template v-if="record.entryState === 0">
-              <a-badge color="#6BB8FF" /><span style="color:#6BB8FF">新建</span>
-            </template>
-            <template v-if="record.entryState === 1">
-              <a-badge color="#FBB31F" /><span style="color:#FBB31F">待审核</span>
-            </template>
-            <template v-if="record.entryState === 2">
-              <a-badge color="#ff0000" /><span style="color:#ff0000">审核不通过</span>
-            </template>
-            <template v-if="record.entryState === 3">
-              <a-badge color="#36BF7D" /><span style="color:#36BF7D">已审核</span>
-            </template>
-          </template>
-          <template v-if="column.dataIndex === 'isExist'">
-            <template v-if="record.isExist === 0">
-              <a-badge color="#6BB8FF" /><span style="color:#6BB8FF">新建</span>
-            </template>
-            <template v-if="record.isExist === 1">
-              <a-badge color="#FBB31F" /><span style="color:#FBB31F">已存在</span>
-            </template>
-          </template>
-          <template v-else-if="column.dataIndex === 'operation'">
-            <div class="editable-row-operations">
-              <span v-if="editableData[record.id]">
-                <a-tooltip placement="top">
-                  <template #title>
-                    <span>保存</span>
-                  </template>
-                  <CheckOutlined style="color:#369FFF;margin-left:8px" @click="edit(record)" />
-                </a-tooltip>
-                <a-tooltip placement="top">
-                  <template #title>
-                    <span>取消</span>
-                  </template>
-                  <CloseOutlined style="color:red;margin-left:8px" @click="cancel(record)" />
-                </a-tooltip>
-              </span>
-            </div>
-          </template>
+        <template #columnActions>
+          <!-- 展示列 + 释义覆盖（工具栏按钮，非表头放大镜） -->
+          <ColumnActions
+            v-model="checkedColumn"
+            :columns="columnSettingsList"
+            :overlay-style="overlayStyle"
+            col-pref-name="colPref-examineModal"
+            :normal-width="100"
+            show-cover-button
+            :cover-button-props="{
+              translate: task.translateType,
+              dataSource,
+              oldEditableData: editableData,
+            }"
+            @update:old-editable-data="editableData = $event"
+            @show-edit-operation="showEditOperation"
+            @change="syncColumnsFromPref"
+          />
         </template>
-        <template #expandIcon="props">
-          <span v-if="props.record.children != null && props.record.children.length > 0">
-            <div v-if="props.expanded" style="display: inline-block; margin-right: 10px" @click="(e) => {props.onExpand(props.record, e);}">
-              <CaretDownOutlined />
-            </div>
-            <div v-else style="display: inline-block; margin-right: 10px" @click="(e) => {props.onExpand(props.record, e);}">
-              <CaretRightOutlined />
-            </div>
-          </span>
-          <span v-else style="margin-right:23px"></span>
-        </template>
-        <!-- 设置筛选菜单 -->
-        <template #customFilterDropdown="{ setSelectedKeys, selectedKeys, confirm, clearFilters, column }">
-          <div style="padding: 8px">
-            <a-input ref="searchInput" :placeholder="`搜索 ${column.title}`" :value="selectedKeys[0]"
-              style="width: 188px; margin-bottom: 8px; display: block" @change="e => setSelectedKeys(e.target.value ? [e.target.value] : [])"
-              @pressEnter="handleSearch(selectedKeys, confirm, column.dataIndex)" />
-            <a-button type="primary" size="small" style="width: 90px; margin-right: 8px"
-              @click="handleSearch(selectedKeys, confirm, column.dataIndex)">
-              <template #icon>
-                <SearchOutlined />
-              </template>搜索</a-button>
-            <a-button size="small" style="width: 90px" @click="handleReset(clearFilters)">重置</a-button>
+        <template #subToolbar>
+          <!-- 过滤语种（工具栏下方第二行） -->
+          <div class="select">
+            <LanguageFilter
+              v-model="filterLanguage"
+              @change="filterLanguageChange"
+            />
           </div>
         </template>
-        <!-- 设置筛选图标 -->
-        <template #customFilterIcon="{ filtered }">
-          <SearchOutlined :style="{ color: filtered ? '#108ee9' : undefined }" />
-        </template>
-      </a-table>
+      </PipelinePanel>
     </div>
-    <template v-slot:leftBottomBtn>
+    <template #leftBottomBtn>
       <a-button type="primary" size="small" style="margin-left:8px;float:left" class="resetBtn" @click="aggregation">聚合</a-button>
       <a-button type="primary" size="small" style="margin-left:8px;float:left" class="yellowBtn" @click="cancelAggregation">取消聚合</a-button>
     </template>
-  </CustomModal>
-  <CustomModal :visible="rejectReasonVisible" modalTitle="驳回原因" @handleClose="rejectReasonClose" @handleOK="rejectReasonOK"
-    @afterClose="rejectReasonAfterClose">
-    <div style="width:100%;height:100%">
-      <a-form ref="exportForm" name="custom-validation" :model="rejectReason">
-        <a-form-item label="驳回原因" name="reason">
-          <a-textarea v-model:value="rejectReason.reason" placeholder="请输入驳回原因" allow-clear />
-        </a-form-item>
-      </a-form>
-    </div>
-  </CustomModal>
+  </PipeShell>
 </template>
 <script>
 import "@/assets/style/common.less";
-import CustomModal from "@/components/modal/index.vue";
+import PipeShell from "@/views/workbench/components/PipeShell.vue";
+import RulesDropdown from "@/components/Dropdown/rulesDropdown.vue";
+import EntryStateSelect from "@/components/select/entryStateSelect.vue";
+import IsExistBadge from "@/components/stateBadge/isExistBadge.vue";
+import EntryStateBadge from "@/components/stateBadge/entryStateBadge.vue";
+import TransStateBadge from "@/components/stateBadge/transStateBadge.vue";
+import InputIME from "@/components/cellEditor/input_IME.vue";
+import TableCellTextArea from "@/components/table/TableCellTextArea/TableCellTextArea.vue";
+import CellOverflowTooltip from "@/components/table/CellOverflowTooltip/CellOverflowTooltip.vue";
+import { formatEntryText, formatCellText, formatMaxLengthText } from "@/components/table/cellText";
 import { cloneDeep, iteratee } from "lodash-es";
 import {
   getEntryTempByTaskID,
@@ -214,29 +103,87 @@ import {
   CheckOutlined,
   CloseOutlined,
   ExclamationCircleOutlined,
-  CaretDownOutlined,
-  CaretRightOutlined,
   SettingOutlined,
-  SearchOutlined,
   InfoCircleOutlined,
 } from "@ant-design/icons-vue";
 import { message, Modal } from "ant-design-vue";
-import workbenchCommon from "@/views/workbench/common.js";
-import common from "../entry/common";
-import { setModalAriaHidden } from "@/utils/commonUtils";
+import commonParam, { workbenchParams } from "@/constants/commonParam.js";
+import { applyTable, syncColumnsFromPref as applyTableColumnsFromPref } from "@/components/ColumnFilter";
+import { filterWbColsForCtx } from "@/components/ColumnFilter/columnBuilder.js";
+import { wbAllCols, wbPresets } from "@/constants/commonParam.js";
+import {
+  PipelinePanel,
+  ColumnActions,
+  LanguageFilter,
+  AuditTags,
+  AuditButtons,
+} from "@/views/workbench/components";
+import { filterLanguageChange as applyLanguageFilter } from "@/composables/workbench/useLanguageFilter";
+import { defaultPagination, pageChange as wbPageChange } from "@/views/workbench/composables/page";
+import {
+  handleFilterSearch,
+  resetOnClose,
+} from "@/views/workbench/composables/filterClear";
+import { editTextCols } from "@/views/workbench/utils/editCols";
+import {
+  getRowClassName,
+  handleReset as tableHandleReset,
+} from "@/utils/tableUtils";
+import {
+  applyTableSelectionById,
+  clearTableSelection,
+  clearTableRowsContext,
+  resetTableQuerySession,
+  flattenRowsById,
+  getCurrentSelectionRows,
+  refreshTableSelectionById,
+  updateTableSelectionById,
+} from "@/utils/selectionUtils";
+import { createQueryVersionGuard } from "@/utils/queryVersionGuard";
+import { interpretation2value } from "@/utils/translationUtils";
+import { partitionSubmittedRows } from "@/utils/batchUpdateResults.js";
+import {
+  onEditableCellInput,
+  clearCellErrorsForRecords,
+  openSetEdit,
+  getMethods,
+  classifyArr,
+  openFailRows,
+  revalidateLoaded,
+  saveEdit,
+  cancelEdit,
+  // as 别名：避免 methods 里同名递归
+  showEditOperation as showEditOp,
+  hideEditOperation as hideEditOp,
+} from "@/utils/validationUtils";
+import { loading, startLoading, endLoading, resetLoading } from "@/composables/useLoading";
 import { defineComponent, ref, createVNode } from "vue";
 export default {
+  // 全局单一 loading 状态（hook 导出，响应式）：表格遮罩/保存按钮统一绑定
+  setup() {
+    return { loading };
+  },
   components: {
     CheckOutlined,
     CloseOutlined,
-    CaretDownOutlined,
-    CaretRightOutlined,
     SettingOutlined,
-    SearchOutlined,
     InfoCircleOutlined,
-    CustomModal,
+    PipeShell,
+    RulesDropdown,
+    EntryStateSelect,
+    IsExistBadge,
+    EntryStateBadge,
+    TransStateBadge,
+    InputIME,
+    TableCellTextArea,
+    CellOverflowTooltip,
+    PipelinePanel,
+    ColumnActions,
+    LanguageFilter,
+    AuditTags,
+    AuditButtons,
   },
-  emits: ["handleClose", "handleOK"],
+  emits: ["handleClose", "handleOK", "afterSave"],
   props: {
     visible: {
       type: Boolean,
@@ -256,323 +203,461 @@ export default {
 
   data() {
     return {
-      modalWidth: "70%",
+      // modal width 由 PipeShell 默认 90%
       task: {},
       keyWords: "",
-      tableHeight: { x: "100%", y: "415px" },
-      loading: false,
-      columns: [
-        {
-          title: "序号",
-          dataIndex: "index",
-          width: 90,
-          customRender: (text, record, index, column) => {
-            return (
-              text.index +
-              1 +
-              this.pagination.pageSize * (this.pagination.current - 1)
-            );
-          },
-          fixed: "left",
-          index: 0,
-        },
-        {
-          title: "存在状态",
-          dataIndex: "isExist",
-          align: "center",
-          width: 100,
-          fixed: "left",
-          index: 1,
-          filteredValue: null,
-          filters: [
-            { text: "已存在", value: 1 },
-            { text: "新建", value: 0 },
-          ],
-          onFilter: (value, record) => record.isExist === value,
-        },
-        {
-          title: "Abbr",
-          dataIndex: "abbr",
-          align: "center",
-          fixed: "left",
-          width: 150,
-          resizable: true,
-          index: 2,
-        },
-        {
-          title: "词条",
-          dataIndex: "entry",
-          width: 200,
-          resizable: true,
-          index: 3,
-          align: "center",
-        },
-        {
-          title: "翻译",
-          dataIndex: "translate",
-          align: "center",
-          width: 200,
-          resizable: true,
-          index: 4,
-        },
-        {
-          title: "中文释义",
-          dataIndex: "chineseInterpretation",
-          align: "center",
-          width: 200,
-          resizable: true,
-          index: 5,
-        },
-        {
-          title: "英文释义",
-          dataIndex: "englishInterpretation",
-          align: "center",
-          width: 200,
-          resizable: true,
-          index: 6,
-        },
-        // {title: 'Tag',dataIndex: 'tag',align:'center',width:200},
-        {
-          title: "审核意见",
-          dataIndex: "auditSuggess",
-          align: "center",
-          width: 200,
-          resizable: true,
-          index: 98,
-        },
-        {
-          title: "词条状态",
-          dataIndex: "entryState",
-          align: "center",
-          width: 100,
-          fixed: "right",
-          index: 99,
-        },
-        {
-          title: "审核",
-          dataIndex: "audit",
-          align: "center",
-          width: 100,
-          ellipsis: true,
-          fixed: "right",
-          index: 100,
-        },
-      ],
+      // tableHeight: { x: "100%", y: "415px" },
+      tableHeight: { x: "max-content", y: "415px" },
+      columns: [],
       dataSource: [],
       allData: [],
       selectedRowKeys: [],
       selectedRows: [],
       editableData: {},
-      pagination: {
-        pageSizeOptions: ["20", "50", "100"],
-        showSizeChanger: true,
-        defaultPageSize: 20,
-        total: 0,
-        current: 1,
-        pageSize: 20,
-        showTotal: (total) => `共 ${total} 条`,
-        onChange: this.pageChange,
-      },
+      pagination: defaultPagination(this.pageChange),
       rules: {},
+      cellErrors: {},
       entryState: "1",
       selectedRowIndex: null,
       timer: null,
-      overlayStyle: workbenchCommon.overlayStyle,
-      checkedColumn: workbenchCommon.checkedColumn,
-      checkboxList: workbenchCommon.checkboxList,
+      rulesOptions: commonParam.rulesOptions,
+      overlayStyle: workbenchParams.overlayStyle, // 展示列样式
+      columnSettingsList: [],
+      checkboxList: [], // 展示列可选的值
+      checkedColumn: [], // 展示列已选的值
+      editList_needValidate: null, // 可编辑且需要表单校验的list(工作台只有任务的翻译语种可编辑,并且需要进行表单校验)
+      editList: null, // 可编辑的list
+      translateStateList: [
+        ...commonParam.langTranslateStateList,
+        "translateState",
+      ],
       state: {
         searchText: "",
         searchedColumn: "",
       },
       filters: null,
-      filteredData: [],
-      selectAllName: "全选",
-      saveLoading: false,
-      rejectReasonVisible: false,
-      rejectReason: {
-        reason: "",
-      },
+      // 历史字段 filteredData：曾由 handleTableChange 写入，仓库内无读取方；批量勾选走 this.filters + selectionUtils（AND）。
+      antClearFilter: null,
+      queryGuard: createQueryVersionGuard(),
+      queryScope: "",
+      queryLoading: false,
+      filterLanguage: null,
+      filterSource: [],
     };
   },
-
   created() {},
-  mounted() {
-    this.task = this.currentTask;
+  mounted() {  },
+  computed: {
+    examineEditCols() {
+      return [...this.editableTextAreaColumns, "diFileName", "tag", "maxLength"];
+    },
+    editableTextAreaColumns() {
+      return editTextCols(this, { withEditList: true });
+    },
+    examineRowSelection() {
+      return {
+        columnWidth: 48,
+        selectedRowKeys: this.selectedRowKeys,
+        onSelect: this.onSelect,
+        onSelectAll: this.onSelectAll,
+        checkStrictly: false,
+      };
+    },
   },
   watch: {
+    /**
+     * 切换审核任务时使旧列表失效，并在弹窗打开时加载新任务。
+     * @param {Object} newTask - 当前任务。
+     * @param {Object} oldTask - 上一个任务。
+     * @returns {void} 无返回值。
+     */
     currentTask(newval, oldval) {
       this.task = newval;
-      this.setTranslateColumn();
+      this.task.transMap = commonParam.languageMap[this.task.translateType];
+      if (newval?.id !== oldval?.id) {
+        // 任务切换时清空审核上下文，防止上一任务的勾选和请求结果混入当前列表。
+        resetTableQuerySession(this);
+        if (this.visible) this.getTaskEntry();
+      }
+    },
+    rulesOptions: {
+      deep: true,
+      async handler() {
+        const transCol = this.task?.transMap?.value;
+        if (!transCol) return;
+        await revalidateLoaded(this, transCol);
+      },
+    },
+    visible: {
+      /**
+       * 响应审核弹窗开关并使关闭前的列表请求失效。
+       * @param {boolean} newValue - 弹窗当前是否打开。
+       * @returns {Promise<void>} 可见状态处理完成后结束。
+       */
+      async handler(newVal) {
+        // console.log("打开工作台-词条审核", newVal);
+        if (newVal) {
+          this.$nextTick(() => {
+            // 1.设置翻译列展示的语种
+            // 设置翻译列可编辑&可校验
+            this.editList_needValidate = [this.task.transMap.value];
+            // 设置对应的翻译释义列可编辑
+            this.editList = [
+              this.task.transMap.interpretation,
+              "auditSuggess",
+              "comment",
+            ];
+            applyTable(this, {
+              allCols: wbAllCols,
+              preset: wbPresets.examineModal,
+              ctx: {
+                task: this.task,
+                transMap: this.task.transMap,
+                pagination: this.pagination,
+              },
+              colPrefName: "colPref-examineModal",
+              normalWidth: 100,
+              needFilter: true,
+              filterCols: filterWbColsForCtx,
+            });
+          });
+        } else {
+          // 关闭弹窗后立即废弃在途请求，避免隐藏弹窗被迟到响应重绘。
+          resetTableQuerySession(this);
+        }
+      },
     },
   },
   methods: {
-    // 设置翻译列展示的语言
-    setTranslateColumn() {
-      this.columns.forEach((item) => {
-        if (item.title === "翻译") {
-          item.dataIndex =
-            workbenchCommon.languageMap[this.task.translateType].code;
-        }
-      });
+    /**
+     * 应用展示列偏好并通知共享表格重新建立列布局。
+     * @returns {void} 无返回值。
+     */
+    syncColumnsFromPref() {
+      applyTableColumnsFromPref(this);
+      this.columns = [...this.columns];
     },
-    // 获取待审核词条
-    getTaskEntry() {
+    // 释义覆盖翻译
+    interpretation2value() {
+      interpretation2value(this);
+      // const verifyMethods = this.rulesOptions
+      //   .filter((option) => option.checked)
+      //   .map((option) => option.key);
+      // interpretation2value_(this, this.task.transMap, verifyMethods);
+    },
+    // 单元格输入更新：集中处理 editableData 写入，防止 IME 组合期间给 undefined 赋值
+    onCellInput(value, record, column) {
+      onEditableCellInput(this, record.id, column.dataIndex, value);
+    },
+    formatEntryText,
+    formatCellText,
+    formatMaxLengthText,
+    /**
+     * 查询当前任务待审核词条，只提交最新任务与筛选条件的响应。
+     * @param {{ notifyOnError?: boolean }} [options={}] - 查询失败时是否显示错误提示。
+     * @returns {Promise<'success'|'error'|'stale'>} 查询结果状态。
+     */
+    async getTaskEntry({ notifyOnError = true } = {}) {
       let params = {
         taskID: this.task.id,
         entryState: this.entryState,
         entry: this.keyWords,
       };
-      this.loading = true;
-      getEntryInfoList(params, [])
-        .then((res) => {
-          this.dataSource = res.data.list;
-          // 排序  将已存在的词条放到前面
-          this.dataSource.sort(function (a, b) {
-            return b.isExist - a.isExist;
-          });
-          this.dataSource.forEach((item) => {
-            item.auditState = -1;
-          });
-          // this.allData = this.dataSource
-          this.loading = false;
-          // this.select()
-        })
-        .catch((err) => {
-          this.loading = false;
-          message.error(err.message);
+      const scope = JSON.stringify({ params, taskId: this.task.id });
+      if (scope !== this.queryScope) {
+        // 关键词或状态变化时仅清空列表和编辑上下文，保留跨查询的已选词条参与审核。
+        this.queryScope = scope;
+        clearTableRowsContext(this);
+      }
+      // 将本次查询登记为最新版本，列表只接受最后一次用户操作的返回。
+      const token = this.queryGuard.next();
+      const taskId = this.task.id;
+      this.queryLoading = true;
+      try {
+        const res = await getEntryInfoList(params, []);
+        // 任务切换或再次查询期间返回的旧数据不得更新审核 UI。
+        if (!this.queryGuard.isCurrent(token) || this.task.id !== taskId) return "stale";
+        // 更新成功：刷新所有任务的小红点
+        this.$emit("afterSave", this.currentTask);
+
+        this.dataSource = res.data.list;
+        // 排序  将已存在的词条放到前面
+        this.dataSource.sort(function (a, b) {
+          return b.isExist - a.isExist;
         });
+        this.dataSource.forEach((item) => {
+          item.auditState = -1;
+
+          // 装置部：行上展示模块上限（词条表不落这些字段）
+          item.maxByte = this.classifyLimit[item.classfy1]?.["maxByte"];
+          item.foreignMaxByte =
+            this.classifyLimit[item.classfy1]?.["foreignMaxByte"];
+        });
+        this.allData = this.dataSource;
+        // 新列表对象替换后按 ID 恢复仍可见行的选择，保持批量操作目标准确。
+        refreshTableSelectionById(this, this.dataSource);
+        await revalidateLoaded(
+          this,
+          this.task.transMap.value,
+          () => this.queryGuard.isCurrent(token) && this.task.id === taskId,
+        );
+        return this.queryGuard.isCurrent(token) && this.task.id === taskId
+          ? "success"
+          : "stale";
+      } catch (err) {
+        if (this.queryGuard.isCurrent(token) && notifyOnError) {
+          message.error("查询失败！", err?.message || String(err));
+        }
+        return this.queryGuard.isCurrent(token) ? "error" : "stale";
+      } finally {
+        // 防止先发请求结束时提前收起后发请求的加载提示。
+        if (this.queryGuard.isCurrent(token)) this.queryLoading = false;
+      }
     },
-    handleOK() {
-      this.saveLoading = true;
-      let languageCode =
-        workbenchCommon.languageMap[this.task.translateType].code;
-      for (let key in this.editableData) {
-        let entry = this.dataSource.find((item) => item.id === key);
-        entry.auditSuggess = this.editableData[key].auditSuggess;
-        entry[languageCode] = this.editableData[key][languageCode];
-
-        entry.chineseInterpretation =
-          this.editableData[key].chineseInterpretation;
-        entry.englishInterpretation =
-          this.editableData[key].englishInterpretation;
-        entry.tag = this.editableData[key].tag;
-        entry.diFileName = this.editableData[key].diFileName;
-        entry.comment = this.editableData[key].comment;
-
-        if (entry[languageCode] != null && entry[languageCode] != null) {
-          // 翻译存在  则状态为待审核状态
-          entry[languageCode + "TranslateState"] = "1";
+    /**
+     * 校验并提交审核状态，保存后以服务端查询结果刷新列表。
+     * @returns {Promise<void>} 校验、保存及列表刷新完成。
+     */
+    async handleOK() {
+      startLoading();
+      try {
+        const taskId = this.task.id;
+        const saveQueryVersion = this.queryGuard.current();
+        const transCol = this.task.transMap.value;
+        const methods = getMethods(this);
+        const candidates = this.dataSource.filter(
+          (item) => item.auditState === 1 || item.auditState === 0,
+        );
+        const candidateIds = new Set(candidates.map((row) => String(row.id)));
+        const localOnlyRows = Object.entries(this.editableData)
+          .filter(([id]) => !candidateIds.has(String(id)))
+          .map(([id, row]) => ({ id, row }));
+        if (candidates.length > 0) {
+          // 先在前端标出校验失败单元格；失败时不发请求，用户可直接在当前行修改。
+          clearCellErrorsForRecords(this, candidates.map((row) => row.id));
+          const verifyResult = await classifyArr(this, candidates, transCol, methods);
+          if (verifyResult.errorIds.size > 0) {
+            await openFailRows(this, candidates, verifyResult, transCol);
+            message.warn(`校验不通过 ${verifyResult.errorIds.size} 条，请检查翻译列红字`);
+            return;
+          }
         }
-      }
-      this.editableData = {};
-      let params = {
-        taskID: this.task.id,
-      };
-      let updateArr = [];
-      let okArr = [];
-      this.dataSource.forEach((item) => {
-        if (item.auditState === 1) {
-          // 词条审核通过
-          item.entryState = 3;
-          updateArr.push(item);
-          okArr.push(item);
-        } else if (item.auditState === 0) {
-          // 词条审核不通过
-          item.entryState = 2;
-          updateArr.push(item);
+
+        const updateRows = [];
+        // 仅把待通过/驳回的行组装为接口快照，避免将未操作行一并写回。
+        const sourceById = new Map(
+          flattenRowsById(this.dataSource).map((row) => [row.id, row]),
+        );
+        for (const sourceRow of candidates) {
+          const row = cloneDeep(sourceById.get(sourceRow.id) || sourceRow);
+          if (this.editableData[row.id]) {
+            Object.assign(row, cloneDeep(this.editableData[row.id]));
+          }
+          if (row[transCol] != null) row[this.task.transMap.state] = "1";
+          row.entryState = row.auditState === 1 ? 3 : 2;
+          updateRows.push(row);
         }
-      });
-      // 校验审核通过的词条
-      let num = this.verifyTranslationLength(okArr);
-      if (num > 0) {
-        // 存在超长
-        message.warn("存在超长数据，请检查！");
-        this.saveLoading = false;
-        return;
-      }
-      if (updateArr.length > 0) {
-        updateEntryList(params, updateArr)
-          .then((res) => {
-            message.success("已保存！");
-            this.getTaskEntry();
-          })
-          .catch((err) => {
-            message.error("保存失败！",err.message);
-          })
-          .finally(() => {
-            this.saveLoading = false;
-            // console.log("剩余待处理数据的数量：", this.dataSource.length-updateArr.length);
-            if (this.dataSource.length == updateArr.length) {
-              // 如果没有待处理的数据就自动关闭弹窗
-              this.handleClose();
-            }
-          });
-      } else {
-        this.saveLoading = false;
+        if (updateRows.length === 0) {
+          this.applyLocalOnlyEdits(localOnlyRows);
+          return;
+        }
+
+        const response = await updateEntryList(
+          { taskID: taskId },
+          updateRows,
+        );
+        // 任务切换后仅让旧请求落库，不再更新新任务的前端状态。
+        if (this.task.id !== taskId || this.queryGuard.current() !== saveQueryVersion) return;
+        // 接口可能部分成功：后续 UI 更新必须按成功、失败 ID 分开处理。
+        const result = partitionSubmittedRows(updateRows, response);
+        const successIds = new Set(
+          flattenRowsById(result.successRows).map((row) => row.id),
+        );
+        const okCount = result.successRows.filter((row) => row.auditState === 1).length;
+        const rejectCount = result.successCount - okCount;
+        const messageParts = [];
+        if (result.successCount > 0) {
+          const successText = [`保存成功${result.successCount}条`];
+          if (okCount > 0) successText.push(`通过${okCount}条`);
+          if (rejectCount > 0) successText.push(`驳回${rejectCount}条`);
+          messageParts.push(successText.join("———"));
+        }
+        if (result.failedCount > 0) {
+          messageParts.push(`保存失败${result.failedCount}条`);
+        }
+
+        if (successIds.size > 0) {
+          // 刷新失败时也不能让已确认成功的行再次进入保存范围。
+          this.dataSource = this.dataSource.filter((row) => !successIds.has(row.id));
+          this.allData = this.dataSource;
+          this.selectedRows = this.selectedRows.filter((row) => !successIds.has(row.id));
+          this.selectedRowKeys = this.selectedRowKeys.filter((id) => !successIds.has(id));
+        }
+        // 写接口只提供成功、失败归属；清掉本次草稿后重新查询持久态。
+        for (const row of updateRows) delete this.editableData[row.id];
+        const refreshed = await this.getTaskEntry({ notifyOnError: false });
+        if (this.task.id !== taskId || refreshed === "stale") return;
+        if (refreshed === "error") {
+          // 查询失败时不展示本次提交的本地快照，等待用户重新查询服务端状态。
+          const submittedIds = new Set(updateRows.map((row) => row.id));
+          this.dataSource = this.dataSource.filter((row) => !submittedIds.has(row.id));
+          this.allData = this.dataSource;
+          this.selectedRows = this.selectedRows.filter((row) => !submittedIds.has(row.id));
+          this.selectedRowKeys = this.selectedRowKeys.filter((id) => !submittedIds.has(id));
+          this.selectedRowIndex = null;
+          message.warning(`保存结果已返回，${messageParts.join("，")}，列表刷新失败，请重新查询`);
+          return;
+        }
+        // 非本次提交的局部编辑不应被批量审核查询覆盖。
+        this.applyLocalOnlyEdits(localOnlyRows);
+        // 表格重绘可能暂时只保留行键；渲染完成后用最新服务端行恢复选择对象。
+        await this.$nextTick();
+        refreshTableSelectionById(this, this.dataSource);
+        this.selectedRowIndex = null;
+        if (messageParts.length > 0) {
+          const text = `数据已保存！${messageParts.join("，")}`;
+          if (result.failedCount > 0) message.warning(text);
+          else message.success(text);
+        }
+
+        if (this.dataSource.length === 0) {
+          this.handleClose();
+        }
+      } catch (err) {
+        message.error("保存失败！", err?.message || String(err));
+      } finally {
+        endLoading();
       }
     },
     handleClose() {
+      this.queryGuard.invalidate();
+      this.selectedRows = [];
+      this.selectedRowKeys = [];
+      this.selectedRowIndex = null;
       this.$emit("handleClose");
     },
     getRowClassName(record, index) {
-      let className = null;
-      if (index % 2 === 1) {
-        className = "table-striped";
-        if (this.selectedRowIndex === record.id) {
-          className = className + " highlighted-row";
-        }
-      } else {
-        if (this.selectedRowIndex === record.id) {
-          className = "highlighted-row";
-        }
-      }
-      return className;
+      return getRowClassName(record, index, this.selectedRowIndex);
     },
-    handleResizeColumn: (w, col) => {
-      col.width = w;
-    },
-    // 模糊查询
+    /**
+     * 应用本地搜索条件并使旧列表请求和选择失效。
+     * @returns {void} 无返回值。
+     */
     select() {
-      this.dataSource = this.allData.filter((item) =>
-        item.entry.includes(this.keyWords)
+      this.queryGuard.invalidate();
+      clearTableSelection(this);
+      // this.dataSource = this.allData.filter((item) =>
+      //   item.entry.includes(this.keyWords)
+      // );
+      if (this.filterLanguage === null) {
+        this.dataSource = this.allData.filter((item) =>
+          item.entry.includes(this.keyWords)
+        );
+      } else {
+        this.dataSource = this.filterSource.filter((item) =>
+          item.entry.includes(this.keyWords)
+        );
+      }
+      this.pagination.current = 1;
+      this.pagination.total = this.dataSource.length;
+    },
+    /**
+     * 同步审核表格的单行操作，同时保留完整结果范围外的选择。
+     * @param {Object} record - 本次点击的行。
+     * @param {boolean} selected - 点击后的行选择状态。
+     * @returns {void} 无返回值。
+     */
+    onSelect(record, selected) {
+      updateTableSelectionById(this, [record], selected);
+    },
+    /**
+     * 将表头复选框作用于当前完整查询结果。
+     * @param {boolean} selected - 是否选中当前结果。
+     * @returns {void} 无返回值。
+     */
+    onSelectAll(selected) {
+      applyTableSelectionById(
+        this,
+        getCurrentSelectionRows(this),
+        selected
       );
     },
-    onSelectChange(selectedRowKeys, selectedRows) {
-      this.selectedRowKeys = selectedRowKeys;
-      this.selectedRows = selectedRows;
+    /**
+     * 将未进入审核流转的本地编辑同步回表格和已选行。
+     * @param {Array<{id: string|number, row: Object}>} localOnlyRows - 仅本地保存的编辑行。
+     * @returns {void} 无返回值。
+     */
+    applyLocalOnlyEdits(localOnlyRows) {
+      if (!localOnlyRows.length) return;
+      const rowsById = new Map(
+        localOnlyRows.map(({ id, row }) => [String(id), row]),
+      );
+      const applyToRows = (rows) => rows.map((row) => {
+        const edit = rowsById.get(String(row.id));
+        return edit ? { ...row, ...cloneDeep(edit) } : row;
+      });
+      this.dataSource = applyToRows(this.dataSource);
+      this.allData = this.dataSource;
+      this.selectedRows = applyToRows(this.selectedRows);
+      localOnlyRows.forEach(({ id }) => delete this.editableData[id]);
     },
     // 通过标签点击事件
     passTagChange(record) {
+      // 判断是否为子节点，若是则阻止操作
+      if (record.parentID) {
+        return;
+      }
+      let state = 1; // 审核通过
       if (record.auditState === 1) {
         // 取消选择
-        record.auditState = -1;
-      } else {
-        record.auditState = 1;
+        state = -1;
+      }
+      record.auditState = state;
+      if (this.editableData[record.id]) {
+        // 同样要修改编辑态的审核状态
+        this.editableData[record.id].auditState = state;
       }
       if (record.children && record.children.length > 0) {
         record.children.forEach((child) => {
           child.auditState = record.auditState;
+          if (this.editableData[child.id]) {
+            this.editableData[child.id].auditState = record.auditState;
+          }
         });
       }
     },
     // 驳回标签点击事件
     rejectTagChange(record) {
-      if (record.auditState === 0) {
-        record.auditState = -1;
-      } else {
-        record.auditState = 0;
+      // 判断是否为子节点，若是则阻止操作
+      if (record.parentID) {
+        return;
+      }
+      let state = 0; // 审核不通过
+      if (record.auditState === 1) {
+        // 取消选择
+        state = -1;
+      }
+      record.auditState = state;
+      if (this.editableData[record.id]) {
+        // 同样要修改编辑态的审核状态
+        this.editableData[record.id].auditState = state;
       }
       if (record.children && record.children.length > 0) {
         record.children.forEach((child) => {
           child.auditState = record.auditState;
+          if (this.editableData[child.id]) {
+            this.editableData[child.id].auditState = record.auditState;
+          }
         });
       }
     },
-    // 通过按钮点击事件
-    pass() {
+    /**
+     * 批量设置选中行审核状态并清空多选。
+     * @param {0|1} state 0 驳回，1 通过
+     */
+    applyAudit(state) {
       this.selectedRows.forEach((item) => {
-        item.auditState = 1;
-
+        item.auditState = state;
         if (item.children && item.children.length > 0) {
           item.children.forEach((child) => {
             child.auditState = item.auditState;
@@ -581,14 +666,13 @@ export default {
       });
       this.selectedRowKeys = [];
       this.selectedRows = [];
-      this.selectAllName = "全选";
     },
-    // 驳回按钮点击事件
+    pass() {
+      this.applyAudit(1);
+    },
     reject() {
-      if (this.selectedRows.length > 0) {
-        this.rejectReasonVisible = true;
-      setModalAriaHidden(this, document);
-      }
+      if (this.selectedRows.length === 0) return;
+      this.applyAudit(0);
     },
     //双击表格行 可编辑
     doubleClick(record, index) {
@@ -601,121 +685,49 @@ export default {
         //         _this.selectedRowIndex = record.id
         //     }, 500);
         // },
-        onDblclick: (event) => {
+        onDblclick: async (event) => {
           // clearTimeout(this.timer)
+          // 判断是否为子节点，若是则阻止操作
+          if (record.parentID) {
+            return;
+          }
           if (this.editableData.hasOwnProperty(record.id)) {
             // 当前行在编辑状态
             return;
           }
-          this.editableData[record.id] = cloneDeep(
-            this.dataSource.filter((item) => record.id === item.id)[0]
-          );
-          // 设置校验规则
-          this.rules[record.id] = {
-            entry: [
-              { validator: this.vilidFildLength(record, "chinese") },
-              { required: true, message: "请输入!" },
-            ],
-          };
-          let languageCode =
-            workbenchCommon.languageMap[this.task.translateType].code;
-          this.rules[record.id][languageCode] = [
-            { validator: this.vilidFildLength(record, languageCode) },
-          ];
+          await openSetEdit(record, [this.task.transMap.value], this);
+          this.showEditOperation(); // 显示编辑操作列；双击不跑 applyCell
         },
       };
     },
-    // 校验输入数据的长度
-    vilidFildLength(record, language) {
-      return (rule, value) => {
-        let type = "";
-        if (language === "chinese") {
-          type = "maxByte";
-        } else {
-          type = "foreignMaxByte";
-        }
-        let maxLength = null;
-        if (
-          this.classifyLimit[record.classfy1] === undefined ||
-          this.classifyLimit[record.classfy1] === null
-        ) {
-          if (record.maxLength != null && record.maxLength != "") {
-            maxLength = record.maxLength;
-          } else {
-            return Promise.resolve();
+    // 行内 ✓ / 编辑框回车：公共 saveEdit；本页回写全部字段并置翻译状态为待审核
+    async edit(record) {
+      const transCol = this.task.transMap.value;
+      await saveEdit(this, record, {
+        transCol,
+        commit: (rec, row) => {
+          for (const [key, value] of Object.entries(row)) {
+            if (rec.hasOwnProperty(key)) {
+              rec[key] = value;
+            }
           }
-        } else {
-          maxLength = this.classifyLimit[record.classfy1][type];
-        }
-        if (
-          maxLength === null ||
-          maxLength === "" ||
-          maxLength === undefined ||
-          maxLength === 0
-        ) {
-          return Promise.resolve();
-        }
-        // 获取输入数据的长度
-        let length = common.byteLength(value);
-        if (length > maxLength) {
-          return Promise.reject("允许最大字符数为" + maxLength + "！");
-        }
-        return Promise.resolve();
-      };
-    },
-    // 说明 输入框 回车事件
-    inputPressEnter(record) {
-      record.chineseInterpretation =
-        this.editableData[record.id].chineseInterpretation;
-      record.englishInterpretation =
-        this.editableData[record.id].englishInterpretation;
-      record.tag = this.editableData[record.id].tag;
-      record.diFileName = this.editableData[record.id].diFileName;
-      record.comment = this.editableData[record.id].comment;
-
-      let languageCode =
-        workbenchCommon.languageMap[this.task.translateType].code;
-      // 长度校验
-      let list = [
-        eval(
-          "this.$refs.form" + record.id.replaceAll("-", "") + languageCode
-        ).validate(),
-      ];
-      Promise.all(list)
-        .then(() => {
-          record.auditSuggess = this.editableData[record.id].auditSuggess;
-          record[languageCode] = this.editableData[record.id][languageCode];
-
-          if (record[languageCode] != null && record[languageCode] != null) {
-            // 翻译存在  则状态为待审核状态
-            record[languageCode + "TranslateState"] = "1";
+          if (rec[transCol] != null) {
+            rec[this.task.transMap.state] = "1";
           }
-          delete this.editableData[record.id];
-        })
-        .catch((err) => {
-          message.error(err.message);
-        });
-    },
-    // 编辑
-    edit(record) {
-      record.auditEntryFeedback =
-        this.editableData[record.id].auditEntryFeedback;
-      record.translate = this.editableData[record.id].translate;
-      delete this.editableData[record.id];
-      this.deleteOperationColumns();
+        },
+      });
     },
     // 取消编辑
     cancel(record) {
-      delete this.editableData[record.id];
-      this.deleteOperationColumns();
+      cancelEdit(this, record.id);
     },
-    // 删除操作列
-    deleteOperationColumns() {
-      if (Object.keys(this.editableData).length === 0) {
-        this.columns = this.columns.filter((item) => {
-          return item.dataIndex != "operation";
-        });
-      }
+    // 显示编辑操作列
+    showEditOperation() {
+      showEditOp(this);
+    },
+    // 隐藏编辑操作列
+    hideEditOperation() {
+      hideEditOp(this);
     },
     // 聚合
     aggregation() {
@@ -745,7 +757,7 @@ export default {
         this.selectedRows[0].children = children;
       }
 
-      // this.allData = this.dataSource
+      this.allData = this.dataSource;
       this.selectedRowKeys = [];
       this.selectedRows = [];
     },
@@ -777,20 +789,21 @@ export default {
           this.dataSource.splice(index + 1, 0, item);
         }
       });
-      // this.allData = this.dataSource
+      this.allData = this.dataSource;
       this.selectedRowKeys = [];
       this.selectedRows = [];
     },
     afterClose() {
+      resetLoading();
       this.editableData = {};
       this.selectedRows = [];
       this.selectedRowKeys = [];
       this.keyWords = "";
       this.pagination.current = 1;
       this.pagination.pageSize = 20;
-      this.selectAllName = "全选";
 
-      this.clearFilters();
+      // 关弹窗：Ant 原生清列头筛选 + 搜索态复位
+      resetOnClose(this);
     },
     // 删除词条
     deleteTaskEntry() {
@@ -805,80 +818,51 @@ export default {
         style: { top: "30%" },
         onOk: () => {
           let deleteIds = [];
+          let delCount = {
+            num: 0,
+            childNum: 0,
+          };
           this.selectedRows.forEach((item) => {
             deleteIds.push(item.id);
+            delCount.num++;
             if (item.children && item.children.length > 0) {
+              delCount.childNum += item.children.length;
               item.children.forEach((child) => {
                 deleteIds.push(child.id);
               });
             }
           });
+          this.selectedRowKeys = [];
+          this.selectedRows = [];
           deleteEntryInfoByTaskID({ taskID: this.task.id }, deleteIds)
             .then((res) => {
-              message.success("删除成功！");
+              let text = `删除成功${delCount.num - delCount.childNum}条`;
+              if (delCount.childNum > 0) {
+                text += `(聚合${delCount.childNum}条)`;
+              }
+              message.success(text); // 最后一列的词条状态
               this.getTaskEntry();
             })
             .catch((err) => {
-              message.error("删除失败！",err.message);
+              message.error("删除失败！", err.message);
             });
         },
         onCancel: () => {},
       });
     },
-    changeColumn(checkedValue) {
-      this.checkedColumn = checkedValue;
-      this.checkboxList.forEach((value) => {
-        let checkedIndex = this.checkedColumn.findIndex(
-          (item) => item === value.value
-        );
-        let nowColumnIndex = this.columns.findIndex(
-          (item) => item.dataIndex === value.value
-        );
-        if (
-          (nowColumnIndex !== -1 && checkedIndex !== -1) ||
-          (nowColumnIndex === -1 && checkedIndex === -1)
-        ) {
-          return;
-        }
-        if (nowColumnIndex === -1 && checkedIndex !== -1) {
-          let newCol = {
-            title: value.label,
-            dataIndex: value.value,
-            align: "center",
-            width: 200,
-            resizable: true,
-            index: value.index,
-          };
-          if (newCol.dataIndex === "abbr") {
-            newCol.fixed = "left";
-          }
-          if (newCol.dataIndex === "entrySource") {
-            // 添加词条来源可筛选
-            (newCol.width = 250), (newCol.customFilterDropdown = true);
-            (newCol.filteredValue = null),
-              (newCol.onFilter = eval(
-                "(value, record) => record.entrySource.toString().toLowerCase().includes(value.toLowerCase())"
-              ));
-          }
-          this.columns.splice(-1, 0, newCol);
-        }
-        if (nowColumnIndex !== -1 && checkedIndex === -1) {
-          this.columns.splice(nowColumnIndex, 1);
-        }
-      });
-      this.columns.sort(function (a, b) {
-        return a.index - b.index;
-      });
+    // 列头自定义筛选 + 保存 Ant clearFilters
+    handleSearch(selectedKeys, confirm, dataIndex, clearFilters) {
+      handleFilterSearch(
+        selectedKeys,
+        confirm,
+        dataIndex,
+        clearFilters,
+        this
+      );
     },
-    // 列筛选
-    handleSearch(selectedKeys, confirm, dataIndex) {
-      confirm();
-      this.state.searchText = selectedKeys[0];
-      this.state.searchedColumn = dataIndex;
-    },
+    // 列筛选重置
     handleReset(clearFilters) {
-      clearFilters({ confirm: true });
-      this.state.searchText = "";
+      tableHandleReset(clearFilters, this);
     },
     // 动态设置表格高度
     setTableHeight(height, type) {
@@ -888,103 +872,21 @@ export default {
         this.tableHeight.y = 415;
       }
     },
-    // 分页切换
+    // 分页 + 当前页校验（见 composables/page）
     pageChange(page, pageSize) {
-      this.pagination.current = page;
-      this.pagination.pageSize = pageSize;
-
-      // 翻页时校验已审核数据的长度
-      let data = this.dataSource.slice((page - 1) * pageSize, page * pageSize);
-      let arr = [];
-      data.forEach((item) => {
-        if (item.auditState >= 0) {
-          arr.push(item);
-        }
-      });
-      this.verifyTranslationLength(arr);
+      wbPageChange(this, page, pageSize, () => this.task.transMap.value);
     },
-    // 全选
-    selectAll() {
-      if (this.selectedRowKeys.length === this.dataSource.length) {
-        // 已全选
-        this.selectedRowKeys = [];
-        this.selectedRows = [];
-        this.selectAllName = "全选";
-      } else {
-        this.selectedRowKeys = [];
-        this.selectedRows = [];
-        this.dataSource.forEach((item) => {
-          this.selectedRows.push(item);
-          this.selectedRowKeys.push(item.id);
-        });
-        this.selectAllName = "取消全选";
-      }
+    // 语种切换
+    filterLanguageChange() {
+      applyLanguageFilter(this);
     },
-    // 校验翻译长度
-    verifyTranslationLength(array) {
-      let languageCode =
-        workbenchCommon.languageMap[this.task.translateType].code;
-      let flag = 0;
-      array.forEach((record) => {
-        let maxLength = null;
-        if (record.classfy1 === null || record.classfy1 === "") {
-          if (record.maxLength != null && record.maxLength != "") {
-            maxLength = record.maxLength;
-          } else {
-            return;
-          }
-        } else {
-          maxLength = this.classifyLimit[record.classfy1]
-            ? this.classifyLimit[record.classfy1]["foreignMaxByte"]
-            : null;
-        }
-        if (
-          maxLength === null ||
-          maxLength === "" ||
-          maxLength === undefined ||
-          maxLength === 0
-        ) {
-          return;
-        }
-        // 是否编辑中
-        let text = this.editableData.hasOwnProperty(record.id)
-          ? this.editableData[record.id][languageCode]
-          : record[languageCode];
-        if (common.byteLength(text) > maxLength) {
-          flag++;
-          this.addEdit(record).then((res) => {
-            eval(
-              "this.$refs.form" + record.id.replaceAll("-", "") + languageCode
-            )
-              .validate()
-              .then(() => {})
-              .catch((err) => {
-                message.error(err.message);
-              });
-          });
-        }
-      });
-      return flag;
-    },
-    addEdit(record) {
-      this.editableData[record.id] = this.editableData.hasOwnProperty(record.id)
-        ? this.editableData[record.id]
-        : cloneDeep(record);
-      // 设置校验规则
-      this.rules[record.id] = {
-        entry: [
-          { validator: this.vilidFildLength(record, "chinese") },
-          { required: true, message: "请输入!" },
-        ],
-      };
-      let languageCode =
-        workbenchCommon.languageMap[this.task.translateType].code;
-      this.rules[record.id][languageCode] = [
-        { validator: this.vilidFildLength(record, languageCode) },
-      ];
-      return Promise.resolve();
-    },
-    // 表格change事件
+    // 同步 filters / filteredValue（供全部选择）
+    /**
+     * 应用审核表格分页及筛选变化。
+     * @param {Object} pagination - 表格分页状态。
+     * @param {Object} filters - 表格列筛选值。
+     * @returns {void} 无返回值。
+     */
     handleTableChange(pagination, filters) {
       this.filters = filters;
       for (let key in filters) {
@@ -994,102 +896,30 @@ export default {
           }
         });
       }
-      // 获取筛选后的数据
-      let isExistData = this.dataSource.filter((item) => {
-        return filters.isExist && filters.isExist.includes(item.isExist);
-      });
-      let sourceData = this.dataSource.filter((item) => {
-        return (
-          filters.entrySource && item.entrySource.includes(filters.entrySource)
-        );
-      });
-      this.filteredData = this.intersection(isExistData, sourceData);
+      // 以下 filteredData 计算为历史遗留（examine 交集）；均未被消费。保留便于对照；确认无回归后可删除。
+      // let isExistData = this.dataSource.filter((item) => {
+      //   return filters.isExist && filters.isExist.includes(item.isExist);
+      // });
+      // let sourceData = this.dataSource.filter((item) => {
+      //   return (
+      //     filters.entrySource && item.entrySource.includes(filters.entrySource)
+      //   );
+      // });
+      // this.filteredData = this.intersection(isExistData, sourceData);
     },
-    // 两个数组取并集
-    intersection(nums1, nums2) {
-      if (nums1.length === 0) {
-        return nums2;
-      }
-      if (nums2.length === 0) {
-        return nums1;
-      }
-      let a = new Set(nums1);
-      let b = new Set(nums2);
-      let arr = Array.from(new Set([...b].filter((x) => a.has(x))));
-      return arr;
-    },
-    // 清空表格筛选条件
-    clearFilters() {
-      if (this.filters) {
-        for (let key in this.filters) {
-          this.columns.forEach((col) => {
-            if (col.dataIndex === key) {
-              col.filteredValue = null;
-            }
-          });
-        }
-      }
-    },
-    selectAllEntry() {
-      this.selectedRowKeys = [];
-      this.selectedRows = [];
-      let dataToSelect;
-      if (this.filters && (this.filters.isExist || this.filters.entrySource)) {
-        // 确保 filteredData 是最新的筛选结果
-        dataToSelect = this.dataSource.filter((item) => {
-          const isExistMatch =
-            !this.filters.isExist ||
-            this.filters.isExist.includes(item.isExist);
-          const entrySourceMatch =
-            !this.filters.entrySource ||
-            item.entrySource.includes(this.filters.entrySource);
-          return isExistMatch && entrySourceMatch;
-        });
-      } else {
-        dataToSelect = this.dataSource;
-      }
-      dataToSelect.forEach((item) => {
-        this.selectedRowKeys.push(item.id);
-        this.selectedRows.push(item);
-      });
-    },
-    clearAllEntry() {
-      this.selectedRowKeys = [];
-      this.selectedRows = [];
-    },
-    // 切割字符串
-    companyCut(message) {
-      let res = [];
-      if (message === null || message === "") {
-        return res;
-      }
-      const regex = /[;；]/;
-      res = message.split(regex);
-      res = res.filter((item) => item != "");
-      return res;
-    },
-    // 编辑原因确定
-    rejectReasonOK() {
-      this.selectedRows.forEach((item) => {
-        item.auditState = 0;
-        item.auditSuggess = this.rejectReason.reason;
-        if (item.children && item.children.length > 0) {
-          item.children.forEach((child) => {
-            child.auditState = item.auditState;
-            child.auditSuggess = this.rejectReason.reason;
-          });
-        }
-      });
-      this.selectedRowKeys = [];
-      this.selectedRows = [];
-      this.rejectReasonVisible = false;
-    },
-    rejectReasonClose() {
-      this.rejectReasonVisible = false;
-    },
-    rejectReasonAfterClose() {
-      this.rejectReason.reason = "";
-    },
+    // 历史 helper：曾为 filteredData 做集合合并；现无调用方。
+    // intersection(nums1, nums2) {
+    //   if (nums1.length === 0) {
+    //     return nums2;
+    //   }
+    //   if (nums2.length === 0) {
+    //     return nums1;
+    //   }
+    //   let a = new Set(nums1);
+    //   let b = new Set(nums2);
+    //   let arr = Array.from(new Set([...b].filter((x) => a.has(x))));
+    //   return arr;
+    // },
   },
 };
 </script>
@@ -1107,57 +937,6 @@ export default {
   align-items: flex-start;
   gap: 16px;
   align-self: stretch;
-
-  .taskInfo {
-    display: flex;
-    padding: 4px 0px;
-    align-items: center;
-    gap: 32px;
-    align-self: stretch;
-
-    .taskItem {
-      display: flex;
-      align-items: center;
-      flex: 1 0 0;
-    }
-  }
-  .form {
-    display: flex;
-    align-items: center;
-    align-self: stretch;
-    width: 100%;
-  }
-  .rejectBtn {
-    background: #fbb31f;
-    border-color: #fbb31f;
-  }
-  .rejectBtn:hover {
-    background: #fbb31f;
-    border-color: #fbb31f;
-  }
-  .rejectBtn:focus {
-    background: #fbb31f;
-    border-color: #fbb31f;
-  }
-  .passTag {
-    border: 1px solid #36bf7d;
-    color: #36bf7d;
-  }
-  .passTagChecked {
-    background-color: #36bf7d;
-    color: white;
-  }
-  .rejectTag {
-    border: 1px solid #fbb31f;
-    color: #fbb31f;
-  }
-  .rejectTagChecked {
-    background-color: #fbb31f;
-    color: white;
-  }
-}
-.ant-table-cell .ant-form-item {
-  margin-bottom: 0%;
 }
 :deep(.ant-pagination) {
   margin: 8px 0;

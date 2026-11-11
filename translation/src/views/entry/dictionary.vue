@@ -10,11 +10,14 @@
         <a-form-item label="词条" name="entry">
           <a-input v-model:value="search.entry" placeholder="请输入内容"></a-input>
         </a-form-item>
-        <a-form-item label="Tag" name="tag">
+        <a-form-item label="tag" name="tag">
           <a-input v-model:value="search.tag" placeholder="请输入内容"></a-input>
         </a-form-item>
-        <a-form-item label="来源" name="common">
+        <!-- <a-form-item label="来源" name="common">
           <a-input v-model:value="search.common" placeholder="请输入内容"></a-input>
+        </a-form-item> -->
+        <a-form-item label="comment" name="comment">
+          <a-input v-model:value="search.comment" placeholder="请输入内容"></a-input>
         </a-form-item>
         <a-form-item>
           <a-button type="primary" @click="select">查看</a-button>
@@ -22,23 +25,31 @@
         </a-form-item>
       </a-form>
       <div class="table">
-        <a-table class="ant-table-striped" :columns="columns" :data-source="dataSource" :scroll="tableHeight" :pagination='pagination'
+        <TableViewport adaptive-columns class="ant-table-striped" :columns="columns" :data-source="dataSource" :scroll="tableHeight" :pagination='pagination'
           :row-class-name="(_record, index) => (index % 2 === 1 ? 'table-striped' : null)" :row-key="record => record.id" :loading="loading"
           ref="dictionaryTable" bordered>
+          <template #headerCell="{ title, column }">
+            <TableHeaderHint
+              v-if="['tag', 'comment'].includes(column.dataIndex)"
+              :title="title"
+              :column="column"
+            />
+            <span v-else>{{ title }}</span>
+          </template>
           <template #bodyCell="{ column, text }">
             <template v-if="column.dataIndex === 'translation'">
               <pre>{{ text }}</pre>
             </template>
+            <!--tag列 -->
+            <template v-if="column.dataIndex === 'tag'">
+              <span>
+                <a-tag color="cyan" class="tag-content">
+                  <span>{{ text }}</span>
+                </a-tag>
+              </span>
+            </template>
           </template>
-          <!--Tag列 -->
-          <template v-if="column.dataIndex === 'tag'">
-            <span>
-              <a-tag color="cyan" class="tag-content">
-                <span>{{ text }}</span>
-              </a-tag>
-            </span>
-          </template>
-        </a-table>
+        </TableViewport>
       </div>
     </div>
   </CustomModal>
@@ -46,6 +57,8 @@
 <script>
 import '@/assets/style/common.less'
 import CustomModal from "@/components/modal/index.vue";
+import TableViewport from "@/components/table/TableViewport/TableViewport.vue";
+import TableHeaderHint from "@/components/table/TableHeaderHint/TableHeaderHint.vue";
 import {
   CheckOutlined,
   EditOutlined,
@@ -60,6 +73,8 @@ import { getDictory } from "@/http/api/workbench";
 export default {
   components: {
     CustomModal,
+    TableViewport,
+    TableHeaderHint,
     CheckOutlined,
     EditOutlined,
     CloseOutlined,
@@ -83,28 +98,31 @@ export default {
   data() {
     return {
       modalWidth: "65%",
-      tableHeight: { x: "100%", y: 380 },
+      // tableHeight: { x: "100%", y: 380 },
+      tableHeight: { x: "max-content", y: 380 },
       dataSource: [],
       columns: [
         {
           title: "序号",
           dataIndex: "index",
           align: "center",
-          width: 60,
+          width: 56,
+          minWidth: 50,
           customRender: (text, record, index, column) => {
             return text.index + 1 + this.pagination.pageSize*(this.pagination.current-1);
           },
         },
-        { title: "词条", dataIndex: "source", align: "center", width: 200 },
-        { title: "来源", dataIndex: "comments", align: "center", width: 200 },
-        { title: "Tag", dataIndex: "tag", align: "center", width: 150 },
-        { title: "翻译", dataIndex: "translation" },
+        { title: "词条", dataIndex: "source", align: "left", width: 220, minWidth: 50, adaptive: true, resizable: true },
+        { title: "comment", dataIndex: "comment", align: "center", width: 180, minWidth: 50, adaptive: true, resizable: true },
+        { title: "tag", dataIndex: "tag", align: "center", width: 128, minWidth: 50, resizable: true },
+        { title: "翻译", dataIndex: "translation", align: "left", width: 260, minWidth: 50, adaptive: true, resizable: true },
       ],
       search: {
         fileName: null,
         source: "",
         tag: "",
-        common: "",
+        // common: "",
+        comment: "",
       },
       dictionaryOption: [],
       product: {},
@@ -176,7 +194,8 @@ export default {
         fileName: null,
         source: "",
         tag: "",
-        common: "",
+        // common: "",
+        comment: "",
       };
     },
     // 格式化json
