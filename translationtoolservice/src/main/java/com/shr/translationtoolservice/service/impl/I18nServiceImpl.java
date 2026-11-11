@@ -203,7 +203,7 @@ public class I18nServiceImpl implements I18nService {
             /* 处理TS词条 */
             for(EntryInfoEntity entryInfoEntity : tsEntryInfosList){
                 String entrySource = entryInfoEntity.getEntrySource();
-                if(entrySource.isEmpty()){
+                if(entrySource == null || entrySource.isEmpty()){
                     log.warn(String.format("警告, TS词条的词条来源为空, entry: [%s], tag: [%s], comment: [%s]", entryInfoEntity.getEntry(), entryInfoEntity.getTag(), entryInfoEntity.getComment()));
                     continue;
                 }
@@ -238,7 +238,7 @@ public class I18nServiceImpl implements I18nService {
 
             for(EntryInfoEntity entryInfoEntity : dicEntryInfosList){
                 String diFileName = entryInfoEntity.getDiFileName();
-                if(diFileName.isEmpty()){
+                if(diFileName == null || diFileName.isEmpty()){
                     log.warn(String.format("警告, DIC词条的diFileName为空, entry: [%s], tag: [%s], comment: [%s]", entryInfoEntity.getEntry(), entryInfoEntity.getTag(), entryInfoEntity.getComment()));
                     continue;
                 }
