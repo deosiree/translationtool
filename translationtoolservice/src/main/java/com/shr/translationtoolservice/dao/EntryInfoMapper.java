@@ -38,6 +38,9 @@ public interface EntryInfoMapper extends BaseMapper<EntryInfoEntity> {
 
     int updateEntryInfoForManager(@Param("entryInfoEntity") EntryInfoEntity entryInfoEntity);
 
+    int batchUpdateEntryInfoForManager(@Param("entryInfos") Collection<EntryInfoEntity> entryInfos);
+
+
     EntryInfoEntity selectEntryById(@Param("entryInfoEntity") EntryInfoEntity entryInfoEntity);
 
     int deleteByIdList(@Param("idList") List<String> idList, @Param("tableName") String tableName);

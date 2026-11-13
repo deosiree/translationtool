@@ -45,5 +45,13 @@ public interface EntryStorageService extends StorageService {
      */
     boolean updateEntryInfos(Collection<EntryInfoEntity> entryInfoEntities);
 
+    /**
+     * 词条管理界面更新词条信息的逻辑
+     * @param entryInfoEntities
+     * @return
+     */
+    boolean batchUpdateEntryInfosOnManager(Collection<EntryInfoEntity> entryInfoEntities);
+
+
 
 }

@@ -559,7 +559,13 @@ public class BatchInsertEntryHandler {
      */
     @Transactional
     public List<TranslateEntity> buildTranslateEntity(List<EntryInfoEntity> entryInfoEntities,List<String> targetLanguageTypes,String department, int translateState){
-
+        if(translateState != 3){
+            /* 暂时不开发其他状态， 
+                因为翻译为待审核和审核不通过不能直接采用复用现有行记录的方式，因为工作台的相关翻译状态更新是在现有行记录上更新相关数值，两者逻辑不一致
+                后续需要统一逻辑后再开放
+            */
+            throw new RuntimeException("当前暂不支持创建状态不为3的翻译, 后续支持");
+        }
         List<TranslateEntity> translateEntities = new ArrayList<>();
         for(String targetLanguageType : targetLanguageTypes){
 

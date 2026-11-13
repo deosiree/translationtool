@@ -720,19 +720,6 @@ public class EntryInfoServiceImpl extends ServiceImpl<EntryInfoMapper, EntryInfo
         return null;
     }
 
-    @Transactional(propagation = Propagation.REQUIRED)
-    @Override
-    public List<EntryUpdateInfoEntity> updateEntryInfoList(List<EntryInfoEntity> entryInfoEntities, HttpServletRequest request, String notes) {
-   
-        List<EntryUpdateInfoEntity> entryUpdateInfoEntities = new ArrayList<>();
-
-        for (EntryInfoEntity entryInfoEntity : entryInfoEntities) {
-            String result = updateEntryInfo(entryInfoEntity, request, notes);
-            entryUpdateInfoEntities.add(new EntryUpdateInfoEntity(entryInfoEntity.getId(), result.equals(ConstantInterface.OK_STR), result));
-        }
-
-        return entryUpdateInfoEntities;
-    }
 
     private int constructOperate(EntryOperate entryOperate, String entryId, HttpServletRequest request) {
         String token = request.getHeader("token");
@@ -745,6 +732,58 @@ public class EntryInfoServiceImpl extends ServiceImpl<EntryInfoMapper, EntryInfo
 
         int insert = entryOperateMapper.insert(entryOperate);
         return insert;
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    @Override
+    public List<EntryUpdateInfoEntity> updateEntryInfoList(List<EntryInfoEntity> entryInfoEntities, HttpServletRequest request, String notes) {
+        String token = request.getHeader("token");
+        String userName = JWTTokenUtils.getUserName(token);
+        String department = JWTTokenUtils.getDepartment(token);
+        List<EntryUpdateInfoEntity> entryUpdateInfoEntities = new ArrayList<>();
+
+        List<EntryInfoEntity> filteredEntryInfoEntities = entryInfoEntities.stream().filter((entryInfoEntity)->{
+            if(department.equals("装置开发部") && StringUtils.isBlank(entryInfoEntity.getClassfy2())){
+                entryUpdateInfoEntities.add(new EntryUpdateInfoEntity(entryInfoEntity.getId(), false,"不允许二级分类更新为空字符串"));
+                return false;
+            }
+            return true;
+        }).collect(Collectors.toList());
+
+        boolean updateEntryInfosResult = entryStorageService.batchUpdateEntryInfosOnManager(filteredEntryInfoEntities);
+        if(!updateEntryInfosResult){
+            String message = "更新词条信息失败";
+            throw new RuntimeException(message);    
+        }
+        Collection<String> transTypes = new HashSet<>();
+        transTypes.add(ConstantInterface.ENGLISH);
+        transTypes.add(ConstantInterface.RUSSIAN);
+        transTypes.add(ConstantInterface.FRENCH);
+        transTypes.add(ConstantInterface.CHINESE);
+        transTypes.add(ConstantInterface.SPANISH);
+        KeyValueArguments<String> keyValueArguments = new KeyValueArguments<>();
+        Consumer<TranslateEntity> translateEntiityProcessor = new Consumer<TranslateEntity>() {
+            @Override
+            public void accept(TranslateEntity translateEntity) {
+                // TODO Auto-generated method stub
+                translateEntity.setTranslateState("3");
+            }
+        };
+        keyValueArguments.set("translateProcessor", translateEntiityProcessor);
+        keyValueArguments.set("translateState", 3); // 更新词条信息接口默认创建的翻译为已审核
+        keyValueArguments.set("department", department);
+        boolean updateTransResult = translationStorageService.updateEntryInfoTranslations(filteredEntryInfoEntities, transTypes, keyValueArguments);
+
+        if(!updateTransResult){
+            String message = "更新词条翻译信息失败";
+            throw new RuntimeException(message);    // 要回滚，所以必须抛出异常
+        }
+
+        filteredEntryInfoEntities.stream().forEach((entryInfoEntity)->{
+            entryUpdateInfoEntities.add(new EntryUpdateInfoEntity(entryInfoEntity.getId(), true, ConstantInterface.OK_STR));
+        });
+
+        return entryUpdateInfoEntities;
     }
 
     @Override
