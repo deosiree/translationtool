@@ -249,19 +249,21 @@ public class EntryTempServiceImpl extends ServiceImpl<EntryTempMapper, EntryTemp
     @Override
     public List<EntryInfoEntity> preTranslateForTask(HttpServletRequest request,List<EntryInfoEntity> entryInfoList, String taskID, String priority) {
         String translateType = taskInfoMapper.selectById(taskID).getTranslateType();
-        return preTranslateByType(request, entryInfoList, translateType, priority);
+        return preTranslateByType(request, entryInfoList, translateType, priority, false);
     }
 
     @Override
-    public List<EntryInfoEntity> preTranslateByType(HttpServletRequest request,List<EntryInfoEntity> entryInfoList, String translateType, String priority) {
+    public List<EntryInfoEntity> preTranslateByType(HttpServletRequest request,List<EntryInfoEntity> entryInfoList, String translateType, String priority, boolean includeChildEntry) {
         String token = request.getHeader("token");
         String userName = JWTTokenUtils.getUserName(token);
         String department = JWTTokenUtils.getDepartment(token);
         List<EntryInfoEntity> entryInfoEntities = new ArrayList<>();
         for (EntryInfoEntity entryInfoEntity : entryInfoList) {
             //子不翻译
-            if (StringUtils.isNotBlank(entryInfoEntity.getParentID())) {
-                continue;
+            if(!includeChildEntry){
+                if (StringUtils.isNotBlank(entryInfoEntity.getParentID())) {
+                    continue;
+                }
             }
 
             String translate = "";

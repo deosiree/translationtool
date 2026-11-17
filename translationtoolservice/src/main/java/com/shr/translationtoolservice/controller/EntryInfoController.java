@@ -1486,7 +1486,7 @@ public class EntryInfoController extends BaseController {
     public HttpResponse<ResponseListModel> preTranslate( HttpServletRequest request,@RequestBody List<EntryInfoEntity> entryInfoEntities, @RequestParam String translateType, @RequestParam String priority) {
         ResponseListModel responseListModel = new ResponseListModel();
 
-        List<EntryInfoEntity> entryInfoEntities1 = entryTempService.preTranslateByType(request,entryInfoEntities, translateType, priority);
+        List<EntryInfoEntity> entryInfoEntities1 = entryTempService.preTranslateByType(request,entryInfoEntities, translateType, priority, true);
         responseListModel.setList(entryInfoEntities1);
         responseListModel.setTotalNum(entryInfoEntities1.size());
         return checkResult(responseListModel);
