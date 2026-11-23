@@ -1,0 +1,4 @@
+id,词条,英文翻译,俄文翻译,tag,comment,词条来源,辞典名称,西文翻译
+185442d0-c0b6-4acc-b9c9-44336e26f2ae,历史参数,Historical parameter,Параметры истории,TdbRun/desc,,db/meta/sysmdl,db/meta/sysmdl,Parámetros históricos
+51cc4268-83d0-42e2-8df7-8098faf9a56b,生成语音服务,Gen voice service,Служба генерации голоса,SvcProc/desc,,db/meta/sysmdl,db/meta/sysmdl,Servicio de generación de voz
+575840d4-a7a0-4677-bf23-b5f3b60cf84e,图形_编辑画面,Graphic_Edit Graph,Графика_Редактировать график,AlarmItem/desc,,db/meta/secinfo,db/meta/secinfo,Edición de pantalla en gráficos
