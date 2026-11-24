@@ -946,7 +946,7 @@ public class BatchInsertEntryHandler {
                 log.info(String.format("文件: %s的词条准备存库", fileName));
                 backendTaskInfoHandler.addMessageForTaskID(backendTaskID, String.format("准备将dic词条存库, 共%s个", filteredEntryInfoEntities.size()));
                 if(!filteredEntryInfoEntities.isEmpty()){
-                    entryUtils.caseExistEntry(filteredEntryInfoEntities, taskInfoEntity,executor);
+                    entryUtils.caseExistEntry(filteredEntryInfoEntities, taskInfoEntity);
                     createEntryInfoEntities(
                         filteredEntryInfoEntities,
                         taskInfoEntity, 
@@ -1046,7 +1046,7 @@ public class BatchInsertEntryHandler {
                 backendTaskInfoHandler.addMessageForTaskID(backendTaskID, String.format("准备将ts词条存库, 共%s个", filteredEntryInfoEntities.size()));
                 if(!filteredEntryInfoEntities.isEmpty()){
                     
-                    entryUtils.caseExistEntry(filteredEntryInfoEntities, taskInfoEntity, executor);
+                    entryUtils.caseExistEntry(filteredEntryInfoEntities, taskInfoEntity);
                     createEntryInfoEntities(
                         filteredEntryInfoEntities,
                         taskInfoEntity, 

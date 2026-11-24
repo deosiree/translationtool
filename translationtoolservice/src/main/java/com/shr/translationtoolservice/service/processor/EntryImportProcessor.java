@@ -14,11 +14,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 import com.shr.translationtoolservice.dao.EntryInfoMapper;
+import com.shr.translationtoolservice.dao.ProductRelationMapper;
 import com.shr.translationtoolservice.entity.ConstantInterface;
 import com.shr.translationtoolservice.entity.EntryInfoEntity;
 import com.shr.translationtoolservice.entity.ImportExcleEntry;
 import com.shr.translationtoolservice.entity.TaskInfoEntity;
 import com.shr.translationtoolservice.util.CommonUtils;
+import com.shr.translationtoolservice.util.EntryUtils;
+
 import org.junit.platform.commons.util.StringUtils;
 import com.alibaba.fastjson.JSONObject;
 
@@ -32,9 +35,16 @@ public class EntryImportProcessor {
     @Autowired
     protected EntryInfoMapper entryInfoMapper;
 
+    @Autowired
+    protected EntryUtils entryUtils;
+
+    @Autowired
+    protected ProductRelationMapper productRelationMapper;
+
     protected Map<String,String> translateMap = ConstantInterface.translateMap();
 
     public void ptEntryHandle(Collection<EntryInfoEntity> entryEntitys, String userName, TaskInfoEntity taskInfoEntity, String fileName) {
+        /* 导入时新增词条查看产品下的所有数据，因为理论上数据量应该不大，小于15000条 */
         Date date = new Date(System.currentTimeMillis());
         for (EntryInfoEntity entryInfoEntity : entryEntitys) {
 
@@ -78,21 +88,13 @@ public class EntryImportProcessor {
                 entryInfoEntity.setEntrySource("import : " + ConstantInterface.EXCEL + " ; fileName" + fileName);
             }
 
-            String productTableName = "t_entry_info";
-            // entryTempEntityQueryWrapper.eq("entry_version",entryTempEntity.getEntryVersion());
-            List<EntryInfoEntity> entryEntities = entryInfoMapper.getExistEntryList(productTableName, entryInfoEntity, taskInfoEntity.getProductId());
-            if (CollectionUtils.isEmpty(entryEntities)) {
-                //创建新翻译
-                entryInfoEntity.setIsExist(0);
-                entryInfoEntity.setEntryVersionID(commonUtils.getUUID());
-                entryInfoEntity.setEntryVersion(1);
-                setPTTranslateState(taskInfoEntity, entryInfoEntity);
-
-            } else {
-                entryInfoEntity.setEntryVersionID(entryEntities.get(0).getEntryVersionID());
-                entryInfoEntity.setIsExist(1);
-            }
         }
+
+        entryUtils.caseExistEntry(entryEntitys, taskInfoEntity);
+
+        entryEntitys.stream().forEach((entryInfo)->{
+            setPTTranslateState(taskInfoEntity, entryInfo);
+        });
 
     }
 
@@ -404,7 +406,7 @@ public class EntryImportProcessor {
     }
 
     public void caseExisttryForXML(EntryInfoEntity entryInfoEntity, TaskInfoEntity taskInfoEntity, String productTableName) {
-        // entryTempEntityQueryWrapper.eq("entry_version",entryTempEntity.getEntryVersion());
+        
         List<EntryInfoEntity> entryEntities = entryInfoMapper.getExistEntryListForXML(productTableName, entryInfoEntity, taskInfoEntity.getProductId());
         if (CollectionUtils.isEmpty(entryEntities)) {
             //创建新翻译

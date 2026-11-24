@@ -5,7 +5,6 @@ import com.shr.translationtoolservice.entity.TranslateEntity;
 import com.shr.translationtoolservice.entity.DO.EntryInfoEntityDO;
 import com.shr.translationtoolservice.entity.DO.TaskStateEntityDO;
 import com.shr.translationtoolservice.entity.vo.EntryInfoEntityQO;
-import com.shr.translationtoolservice.entity.vo.EntryInfoReplicateCheckVO;
 import com.shr.translationtoolservice.entity.vo.TsVo;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -140,17 +139,6 @@ public interface EntryInfoMapper extends BaseMapper<EntryInfoEntity> {
         @Param("startTime") String startTime,
         @Param("endTime") String endTime
     );
-
-    /**
-     * 查询指定的产品中是否存在以下词条
-     * 查询指定产品的指定任务中是否存在以下词条
-     * 查询库中是否存在以下词条
-     * @param entryInfoReplicateCheckVOs
-     * @param productID
-     * @param taskID
-     * @return
-     */
-    Set<EntryInfoReplicateCheckVO> newGetEntryInfoExists(@Param("checkConditions") Set<EntryInfoReplicateCheckVO> entryInfoReplicateCheckVOs,@Param("productID") String productID,@Param("taskID") String taskID);
 
     Set<String> selectEntrySourcesByIDs(@Param("productIDs") Set<String> productIDs,@Param("entryIDs") Set<String> entryIDs,@Param("writeType") String writeType);
 
