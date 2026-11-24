@@ -84,6 +84,9 @@ public class I18SeverController extends BaseController {
     private EntryProcessUtils entryProcessUtils;
 
     @Autowired
+    private EntryUtils entryUtils;
+
+    @Autowired
     private I18nService i18nService;
 
 
@@ -1739,31 +1742,13 @@ public class I18SeverController extends BaseController {
     private void caseExistEntry(List<EntryInfoEntity> newEntry, String taskID) {
         TaskInfoEntity taskInfoEntity = taskInfoMapper.getTaskEntityByTaskID(taskID);
 
-        //  ProductTableEntity productTableEntity = productTableMapper.getTableInfoByProductId(taskInfoEntity.getProductId());
-        String productTableName = "t_entry_info";
-
         for (EntryInfoEntity entryInfoEntity : newEntry) {
             if (!CollectionUtils.isEmpty(entryInfoEntity.getChildren())) {
                 caseExistEntry(entryInfoEntity.getChildren(), taskID);
             }
-            // entryTempEntityQueryWrapper.eq("entry_version",entryTempEntity.getEntryVersion());
-
-
-            List<EntryInfoEntity> entryEntities = entryInfoMapper.getExistEntryList(productTableName, entryInfoEntity, taskInfoEntity.getProductId());
-
-
-
-            if (CollectionUtils.isEmpty(entryEntities)) {
-                //创建新翻译
-                entryInfoEntity.setIsExist(0);
-                entryInfoEntity.setEntryVersion(1);
-                entryInfoEntity.setEntryVersionID(commonUtils.getUUID());
-            } else {
-                entryInfoEntity.setIsExist(1);
-                entryInfoEntity.setEntryVersion(entryEntities.stream().max(Comparator.comparing(EntryInfoEntity::getEntryVersion)).get().getEntryVersion());
-                entryInfoEntity.setEntryVersionID(entryEntities.get(0).getEntryVersionID());
-            }
         }
+
+        entryUtils.caseExistEntry(newEntry, taskInfoEntity);
 
     }
 

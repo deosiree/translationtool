@@ -28,7 +28,7 @@ public interface EntryTempService extends IService<EntryTempEntity> {
 
     List<EntryInfoEntity> preTranslateForTask(HttpServletRequest request, List<EntryInfoEntity> entryInfoEntities,String taskID,String priority);
 
-    List<EntryInfoEntity> preTranslateByType(HttpServletRequest request, List<EntryInfoEntity> entryInfoEntities,String translateType,String priority);
+    List<EntryInfoEntity> preTranslateByType(HttpServletRequest request, List<EntryInfoEntity> entryInfoEntities,String translateType,String priority, boolean includeChildEntry);
 
     void getTemplateFile(HttpServletResponse response,String fileType ,String translateType);
 

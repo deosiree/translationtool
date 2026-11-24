@@ -98,6 +98,12 @@ public class EntryStorageServiceImpl implements EntryStorageService {
 
     }
 
+    @Override
+    public boolean batchUpdateEntryInfosOnManager(Collection<EntryInfoEntity> entryInfoEntities) {
+        int updateCount = this.entryInfoMapper.batchUpdateEntryInfoForManager(entryInfoEntities);
+        return true;
+    }
+
     
     
 }

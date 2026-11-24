@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -58,6 +59,21 @@ public class I18nServiceImpl implements I18nService {
     @Autowired
     private TLanguageMapper languageMapper;
 
+    // 类成员：按 fileName 维护锁对象，保证同一文件名串行
+    private final ConcurrentHashMap<String, Object> tsfileLocks = new ConcurrentHashMap<>();
+
+    private final ConcurrentHashMap<String, Object> dicfileLocks = new ConcurrentHashMap<>();
+
+
+    // 获取某个 fileName 对应的锁对象（懒创建，CAS 保证唯一）
+    private Object getTSFileLock(String fileName) {
+        return tsfileLocks.computeIfAbsent(fileName, k -> new Object());
+    }
+
+    private Object getDICFileLock(String fileName) {
+        return dicfileLocks.computeIfAbsent(fileName, k -> new Object());
+    }
+
     @Override
     public String setInfoByEntryList(List<EntryInfoEntity> entryInfoEntities1, String translateType,boolean tag,boolean common,String i18nUrl) {
 
@@ -90,29 +106,37 @@ public class I18nServiceImpl implements I18nService {
         }
 
         StringBuilder builder = new StringBuilder();
+        List<TLanguage> tLanguages = languageMapper.selectLaguageByName(translateType);
         //写入i18 ts
         if (!CollectionUtils.isEmpty(tsEntryInfoMap)) {
             for (String fileName : tsEntryInfoMap.keySet()) {
-                List<TLanguage> tLanguages = languageMapper.selectLaguageByName(translateType);
-                //tsUtils.writeTSEntry(entryInfoEntities, fileName, tag,i18nUrl,translateType);
-                JSONObject jsonObject = new JSONObject();
-                jsonObject.put("entry", tsEntryInfoMap.get(fileName));
-                fileName = fileName + "_" + tLanguages.get(0).getCode() + ".ts";
-                String s = httpUtils.post(i18nUrl + ConstantInterface.SAVE_WORDS + "?fileName=" + fileName, jsonObject);
-                if (StringUtils.isBlank(s)) {
-                    return ErrorCodeList.I18N_SERVER_ERROR + fileName;
-                } else if (!s.equals("true")) {
-                    builder.append("文件: " + fileName + "更新失败");
+                Object lock = getTSFileLock(fileName);
+
+                synchronized (lock) {
+                    //tsUtils.writeTSEntry(entryInfoEntities, fileName, tag,i18nUrl,translateType);
+                    JSONObject jsonObject = new JSONObject();
+                    jsonObject.put("entry", tsEntryInfoMap.get(fileName));
+                    fileName = fileName + "_" + tLanguages.get(0).getCode() + ".ts";
+                    String s = httpUtils.post(i18nUrl + ConstantInterface.SAVE_WORDS + "?fileName=" + fileName, jsonObject);
+                    if (StringUtils.isBlank(s)) {
+                        return ErrorCodeList.I18N_SERVER_ERROR + fileName;
+                    } else if (!s.equals("true")) {
+                        builder.append("文件: " + fileName + "更新失败");
+                    }
                 }
             }
         }
         if (!CollectionUtils.isEmpty(diTypeMap)) {
             //按照分裂写入di
             for (String di_fileName : diTypeMap.keySet()) {
-                String res = diUtils.writeDiEntry(diTypeMap.get(di_fileName), di_fileName, translateType, tag, common, i18nUrl);
-                if (!res.equals(ConstantInterface.OK_STR)) {
-                    return res;
+                Object dicFileLock = getDICFileLock(di_fileName);
+                synchronized(dicFileLock){
+                    String res = diUtils.writeDiEntry(diTypeMap.get(di_fileName), di_fileName, translateType, tag, common, i18nUrl);
+                    if (!res.equals(ConstantInterface.OK_STR)) {
+                        builder.append("文件: " + di_fileName + "更新失败");
+                    }
                 }
+
             }
 
         }
@@ -203,7 +227,7 @@ public class I18nServiceImpl implements I18nService {
             /* 处理TS词条 */
             for(EntryInfoEntity entryInfoEntity : tsEntryInfosList){
                 String entrySource = entryInfoEntity.getEntrySource();
-                if(entrySource.isEmpty()){
+                if(entrySource == null || entrySource.isEmpty()){
                     log.warn(String.format("警告, TS词条的词条来源为空, entry: [%s], tag: [%s], comment: [%s]", entryInfoEntity.getEntry(), entryInfoEntity.getTag(), entryInfoEntity.getComment()));
                     continue;
                 }
@@ -238,7 +262,7 @@ public class I18nServiceImpl implements I18nService {
 
             for(EntryInfoEntity entryInfoEntity : dicEntryInfosList){
                 String diFileName = entryInfoEntity.getDiFileName();
-                if(diFileName.isEmpty()){
+                if(diFileName == null || diFileName.isEmpty()){
                     log.warn(String.format("警告, DIC词条的diFileName为空, entry: [%s], tag: [%s], comment: [%s]", entryInfoEntity.getEntry(), entryInfoEntity.getTag(), entryInfoEntity.getComment()));
                     continue;
                 }

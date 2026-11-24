@@ -1260,6 +1260,100 @@
         where id = #{entryInfoEntity.id,jdbcType=VARCHAR}
     </update>
 
+    <update id="batchUpdateEntryInfoForManager">
+        <foreach collection = "entryInfos" item = "entryInfoEntity" separator = ";">
+            update t_entry_info
+            <set>
+
+                <if test="entryInfoEntity.abbr != null">
+                    abbr = #{entryInfoEntity.abbr,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.entry != null">
+                    entry = #{entryInfoEntity.entry,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.chineseInterpretation != null">
+                    chinese_interpretation = #{entryInfoEntity.chineseInterpretation,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.englishInterpretation != null">
+                    english_interpretation = #{entryInfoEntity.englishInterpretation,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.russianInterpretation != null">
+                    russian_interpretation = #{entryInfoEntity.russianInterpretation,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.frenchInterpretation != null">
+                    french_interpretation = #{entryInfoEntity.frenchInterpretation,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.spanishInterpretation != null">
+                    spanish_interpretation = #{entryInfoEntity.spanishInterpretation,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.entrySource != null">
+                    entry_source = #{entryInfoEntity.entrySource,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.entryState != null">
+                    entry_state = #{entryInfoEntity.entryState,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.update != null">
+                    `update` = #{entryInfoEntity.update,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.updateTime != null">
+                    update_time = #{entryInfoEntity.updateTime,jdbcType=TIMESTAMP},
+                </if>
+                <if test="entryInfoEntity.entryLabel != null">
+                    entry_label = #{entryInfoEntity.entryLabel,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.partOfSpeech != null">
+                    part_of_speech = #{entryInfoEntity.partOfSpeech,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.remark != null">
+                    remark = #{entryInfoEntity.remark,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.zhTransId != null   and entryInfoEntity.zhTransId != ''">
+                    zh_trans_id = #{entryInfoEntity.zhTransId,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.spaTransId != null   and entryInfoEntity.spaTransId != ''">
+                    spa_trans_id = #{entryInfoEntity.spaTransId,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.fraTransId != null    and entryInfoEntity.fraTransId != ''">
+                    fra_trans_id = #{entryInfoEntity.fraTransId,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.ruTransId != null  and entryInfoEntity.ruTransId != '' ">
+                    ru_trans_id = #{entryInfoEntity.ruTransId,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.enTransId != null  and entryInfoEntity.enTransId != ''  ">
+                    en_trans_id = #{entryInfoEntity.enTransId,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.classfy1 != null">
+                    classfy1 = #{entryInfoEntity.classfy1,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.classfy2 != null">
+                    classfy2 = #{entryInfoEntity.classfy2,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.tag != null">
+                    tag = #{entryInfoEntity.tag,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.diFileName != null">
+                    di_file_name = #{entryInfoEntity.diFileName,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.comment != null">
+                    comment = #{entryInfoEntity.comment,jdbcType=VARCHAR},
+                </if>
+                <if test = "entryInfoEntity.entryLength != null">
+                    entry_length = #{entryInfoEntity.entryLength,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.srcTabName != null">
+                    source_table = #{entryInfoEntity.srcTabName,jdbcType=VARCHAR},
+                </if>
+                <if test="entryInfoEntity.dbRID != null">
+                    db_record_id = #{entryInfoEntity.dbRID,jdbcType=VARCHAR}
+                </if>
+                <if test = "entryInfoEntity.maxLength != null">
+                    max_length = #{entryInfoEntity.maxLength,jdbcType=VARCHAR}
+                </if>
+            </set>
+            where id = #{entryInfoEntity.id,jdbcType=VARCHAR}
+        </foreach>
+    </update>
+
     <select id="selectEntryById" resultMap="BaseResultMap">
         select distinct t2.*,
         t3.translate as english,t3.translate_state as englishTranslateState,t3.public_state as englishPublicState,
@@ -2538,95 +2632,6 @@
         <if test = "limit >= 0 and offset >= 0">
             limit #{limit} offset #{offset}
         </if>
-    </select>
-
-    <select id = "newGetEntryInfoExists" resultMap= "replicateCheckVOResultMap">
-       select
-        t1.entry as entry,
-        t2.product_id as product_id,
-        t1.tag as tag,
-        t1.comment as comment,
-        t1.abbr as abbr,
-        t1.import_type as import_type,
-        t1.entry_source as entry_source,
-        t1.di_file_name as di_file_name,
-        max(t1.entry_version) as max_entry_version
-        from t_entry_info t1 left join t_product_relation t2 on t1.id = t2.entry_id
-        <where>
-        t1.is_delete =0
-        <if test = "taskID != null and taskID != ''">
-            and t2.task_id = #{taskID}
-        </if>
-        <if test = "productID != null and productID != ''">
-            and t2.product_id = #{productID}
-        </if>
-        <choose>
-            <when test = "checkConditions != null and !checkConditions.isEmpty()">
-                and
-                <foreach item = "vo" collection = "checkConditions" separator = "or">
-                    (
-                        BINARY t1.entry =  #{vo.entry,jdbcType=VARCHAR} and t2.product_id =  #{vo.productID,jdbcType=VARCHAR}
-                        
-                        <choose>
-                            <when test="vo.abbr != null ">
-                                and BINARY t1.abbr = #{vo.abbr,jdbcType=VARCHAR}
-                            </when>          
-                            <otherwise>
-                                and t1.abbr is NULL
-                            </otherwise>              
-                        </choose>
-                        <if test="vo.importType == 'CONFIG' or vo.importType == 'DI' or vo.importType == 'TS' or vo.importType == 'ENUM'">
-                            <choose>
-                                <when test="vo.entrySource != null ">
-                                    and BINARY t1.entry_source = #{vo.entrySource,jdbcType=VARCHAR}
-                                </when>          
-                                <otherwise>
-                                    and t1.entry_source is NULL
-                                </otherwise>              
-                            </choose>
-                        </if>
-                        <choose>
-                            <when test="vo.tag != null ">
-                                and BINARY t1.tag = #{vo.tag,jdbcType=VARCHAR}
-                            </when>
-                            <otherwise>
-                                and t1.tag is NULL
-                            </otherwise>    
-                        </choose>
-                        <choose>
-                            <when test="vo.comment != null">
-                                and BINARY t1.comment = #{vo.comment,jdbcType=VARCHAR}
-                            </when>
-                            <otherwise>
-                                and t1.comment is NULL
-                            </otherwise>
-                        </choose>
-
-
-                        <if test="vo.importType == 'DB' or vo.importType == 'CONFIG' or vo.importType == 'DI' or vo.importType == 'ENUM'">
-                            <choose>
-                                <when test="vo.diFileName != null">
-                                    and BINARY t1.di_file_name = #{vo.diFileName,jdbcType=VARCHAR}
-                                </when>
-                                <otherwise>
-                                    and t1.di_file_name is NULL
-                                </otherwise>
-                            </choose>
-
-                        </if>
-                    )
-                </foreach>            
-            </when>
-            <otherwise>
-                and 1 = 0
-            </otherwise>        
-        </choose>
-
-
-        </where>
-        group by t1.entry,t2.product_id,t1.tag,t1.comment,t1.abbr,t1.import_type,t1.entry_source,t1.di_file_name
-        
-
     </select>
 
     <select id = "selectEntryVersionTypeByEntryVersion" resultType = "java.lang.String">
