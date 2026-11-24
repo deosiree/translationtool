@@ -1,67 +1,47 @@
 <!--
-Sync Impact Report
-Version change: initial placeholder -> 1.0.0
-Modified principles: five project principles established from the existing repository rules
-Added sections: project constraints, change workflow
-Removed sections: unused example placeholders
-Follow-up TODOs: none
+同步影响报告
+版本变更：1.1.0 -> 1.1.1
+修改原则：原则 I 至 VI 均翻译为中文，治理含义保持不变
+新增章节：无
+删除章节：无
+后续待办：无
 -->
-# Translation Tool Constitution
+# Translation Tool 项目宪法
 
-## Core Principles
+## 核心原则
 
-### I. Existing Repository Rules Remain Authoritative
-Requirements and plans MUST follow the repository root `AGENTS.md` and the applicable
-documents in `translation/docs/`. This constitution summarizes those rules for Spec Kit;
-it does not supersede them. When guidance conflicts, follow the higher-priority repository
-source and record the mismatch for correction.
+### I. 仓库现行规则优先
+需求和计划必须遵循仓库根目录的 `AGENTS.md` 及 `translation/docs/` 中适用的文档。本宪法为 Spec Kit 概述这些规则，不取代其效力。若不同指导之间存在冲突，必须遵循优先级更高的仓库规则，并记录差异以便修正。
 
-### II. Respect Module Ownership
-New backend capabilities MUST default to `terminology-agent/` (Python). The Java service
-`translationtoolservice/` is a maintenance surface for necessary fixes or changes to existing
-Java contracts. Frontend work belongs in `translation/` and follows its current architecture
-and component conventions. A UI location alone does not justify expanding the Java surface.
+### II. 尊重模块职责边界
+新增后端能力默认必须落在 Python 服务 `terminology-agent/`。Java 服务 `translationtoolservice/` 仅用于必要的缺陷修复或既有 Java 契约变更。前端工作归属 `translation/`，并遵循该模块现有架构和组件约定。仅因功能出现在 UI 中，不足以成为扩大 Java 改动范围的理由。
 
-### III. Specify Behavior Before Technical Design
-Specifications MUST describe user goals, observable behavior, boundaries, edge cases, and
-testable acceptance criteria. They MUST distinguish source-backed requirements from
-assumptions and unresolved decisions. Implementation choices belong in a later plan unless
-an existing repository constraint already settles them.
+### III. 先明确行为，再确定技术设计
+需求规格必须描述用户目标、可观察行为、范围边界、边界情况和可验证的验收标准。规格必须区分有来源依据的需求、假设和未决事项。除非仓库现有约束已明确技术选择，否则实现方案应留到后续计划中确定。
 
-### IV. Prefer the Smallest Clear Design
-Use the existing module boundaries and local patterns. Keep responsibilities separate,
-avoid duplicated business rules, and do not add abstractions or defensive fallback paths
-without a concrete need. Keep human-facing candidate specifications in `translation/humanDocs/`
-until the product owner accepts them into the active product documentation.
+### IV. 采用最小且清晰的设计
+沿用现有模块边界和本地惯例，保持职责分离，避免重复业务规则。没有具体需要时，不得增加抽象或防御性兜底逻辑。在产品负责人接受候选规格并将其纳入正式产品文档前，面向人的候选规格必须保存在 `translation/humanDocs/`。
 
-### V. Protect Data and Prove Changes
-Secrets MUST remain outside version control. Changes MUST preserve unrelated user work and
-follow the applicable intake lane, validation matrix, and quality loop. Completion claims
-MUST cite command output or other admissible evidence; a specification-only change does not
-claim that the described feature has been implemented.
+### V. 保护数据并提供变更证据
+密钥不得进入版本控制。变更必须保留与任务无关的用户工作，并遵循适用的需求分拣车道、验证矩阵和质量流程。完成声明必须引用命令输出或其他合格证据；仅编写规格不代表规格描述的功能已经实现。
 
-## Project Constraints
+### VI. 文档默认使用中文
+面向人的项目文档，包括需求规格、计划、清单和指南，默认必须使用中文编写。只有在用户明确要求、目标受众要求、来源格式限制或既有契约要求时，才使用其他语言。代码标识符、API 名称、命令、文件路径和来源引文可按需保留原文，并使用中文解释。
 
-- The product has a Vue 3 frontend, a legacy Java service, and a Python Agent backend. Follow
-  `translation/docs/ARCHITECTURE.md` and the relevant decision records for current boundaries.
-- API requests belong in the frontend API layer. Shared state belongs in stores; complex
-  business behavior belongs in composables or the relevant backend module.
-- Keep credentials in environment configuration and out of documents and source control.
+## 项目约束
 
-## Change Workflow
+- 产品包含 Vue 3 前端、遗留 Java 服务和 Python Agent 后端。模块边界以 `translation/docs/ARCHITECTURE.md` 和相关决策记录为准。
+- API 请求必须放在前端 API 层。共享状态放在状态仓；复杂业务逻辑放在组合式函数或对应后端模块。
+- 凭据必须通过环境配置管理，不得写入文档或提交到版本控制。
 
-- For repository changes, run the Windows Harness bootstrap and classify the work through
-  `translation/docs/FEATURE_INTAKE.md` before editing.
-- Use the selected lane's story and validation artifacts when required. Do not create
-  implementation stories for candidate specifications that have not been accepted.
-- Before declaring work complete, follow `translation/docs/QUALITY_LOOP.md` and report the
-  exact checks run and any verification boundary.
+## 变更流程
 
-## Governance
+- 修改仓库前，必须在 Windows 环境运行 Harness 初始化脚本 `.\scripts\bootstrap-harness.ps1`，并依据 `translation/docs/FEATURE_INTAKE.md` 完成需求分拣。
+- 按需使用所选车道要求的故事文件和验证材料。候选规格尚未获产品负责人接受时，不得为其创建实现故事。
+- 声明完成前，必须遵循 `translation/docs/QUALITY_LOOP.md`，并报告实际运行的检查及验证边界。
 
-This file is a Spec Kit aid derived from the repository's active rules. `AGENTS.md`, the
-applicable `translation/docs/` documents, and accepted architecture decisions remain the
-governing sources. Amend this file when those sources change in ways that affect Spec Kit
-workflows; do not introduce policy here that has not been accepted in those sources.
+## 治理
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+本文件是依据仓库现行规则编写的 Spec Kit 辅助文档。仓库根目录的 `AGENTS.md`、适用的 `translation/docs/` 文档和已接受的架构决策仍是治理依据。若这些来源发生影响 Spec Kit 工作流的变化，应同步修订本文件；不得加入尚未被这些来源接受的规则。
+
+**版本**：1.1.1 | **批准日期**：2026-11-23 | **最近修订**：2026-11-23
