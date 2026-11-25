@@ -97,14 +97,17 @@ public class EntryUtils {
      */
     @Transactional
     public void caseExistEntry(Collection<EntryInfoEntity> entryInfoEntities, TaskInfoEntity taskInfoEntity) {
-        
+        if(entryInfoEntities == null || entryInfoEntities.isEmpty()){
+            return;
+        }
+
         String productID = taskInfoEntity.getProductId();
         Set<String> productIDs = new HashSet<>();
         productIDs.add(productID);
         EntryInfoEntityQO entryInfoEntityQO = new EntryInfoEntityQO();
-        Set<String> entryIDs = entryInfoMapper.selectEntryInfoIDsByEntryTransConditions(entryInfoEntityQO, null, productIDs, null, null, null, -1,-1);
+        Set<String> entryIDs = (productID != null && !productID.isEmpty()) ? entryInfoMapper.selectEntryInfoIDsByEntryTransConditions(entryInfoEntityQO, null, productIDs, null, null, null, -1,-1) : new HashSet<>();
         /* 现阶段的产品中的词条 */
-        List<EntryInfoEntity> entryInfosOnProduct = entryInfoMapper.getEntryByIDs(entryIDs);
+        List<EntryInfoEntity> entryInfosOnProduct = !entryIDs.isEmpty() ? entryInfoMapper.getEntryByIDs(entryIDs) : new ArrayList<>();
 
         Map<EntryInfoReplicateCheckVO, List<EntryInfoEntity>> entryInfosONDB = entryInfosOnProduct.stream().collect(Collectors.groupingBy((entry)->{
             return EntryInfoReplicateCheckVO.convertFrom(entry);
