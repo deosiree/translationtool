@@ -9,6 +9,8 @@ import { nextTick } from 'vue'
 import WorkbenchIndex from '@/views/workbench/index.vue'
 import { createUserStoreMock, createNullUserStoreMock } from '../../testUtils/userStoreMock'
 import { getFinishTaskInfo, getTaskPending, getToDoTaskInfo, updateTaskInfo } from '@/http/api/task'
+import { getLanguage } from '@/http/api/translate'
+import { __resetLanguageCacheForTest } from '@/composables/useLanguageCache'
 
 // Mock 依赖
 vi.mock('@/http/api/task', () => ({
@@ -198,7 +200,11 @@ const tableStubs = {
   DataBox: true,
   OperationArea: true,
   TimeLine: true,
-  ImportModal: true,
+  ImportModal: {
+    name: 'ImportModal',
+    props: ['languageCodes', 'languageCodesLoaded'],
+    template: '<div />',
+  },
   ExamineModal: true,
   TranslateModal: true,
   ExamineTranslateModal: true,
@@ -220,6 +226,39 @@ function pendingResponse(countsById) {
     })),
   }
 }
+
+describe('Workbench Index - TS 配置语言 code 来源', () => {
+  let wrapper
+
+  afterEach(() => {
+    if (wrapper) {
+      wrapper.unmount()
+      wrapper = null
+    }
+    __resetLanguageCacheForTest()
+    vi.clearAllMocks()
+  })
+
+  it('将 getLanguage 响应中的 code 原样传给导入弹窗', async () => {
+    __resetLanguageCacheForTest()
+    getLanguage.mockResolvedValueOnce({
+      data: { list: [{ code: 'en_US', name: '英语' }] },
+    })
+    wrapper = mount(WorkbenchIndex, {
+      global: {
+        mocks: createUserStoreMock(),
+        stubs: tableStubs,
+      },
+    })
+
+    await flushPromises()
+
+    const importModal = wrapper.findComponent({ name: 'ImportModal' })
+    expect(wrapper.vm.translateTypesLoaded).toBe(true)
+    expect(importModal.props('languageCodes')).toEqual(['en_US'])
+    expect(importModal.props('languageCodesLoaded')).toBe(true)
+  })
+})
 
 describe('Workbench Index - 更改翻译语种后批量刷新小红点', () => {
   let wrapper

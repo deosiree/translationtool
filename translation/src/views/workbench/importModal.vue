@@ -210,53 +210,67 @@
               >
             </div>
             <div class="dataTypeBox" v-if="dataType === 'ts'">
-              <a-form ref="tsFormRef" :model="tsFile" style="width: 100%">
-                <a-form-item
-                  :label="selectTitle"
-                  name="tsFileValue"
-                  :rules="[{ required: true, message: '请选择ts文件!' }]"
+              <div class="ts-import-row">
+                <a-form
+                  ref="tsFormRef"
+                  :model="tsFile"
+                  class="ts-import-form"
                 >
-                  <a-select
-                    v-model:value="tsFile.tsFileValue"
-                    v-model:searchValue="searchTSValue"
-                    mode="multiple"
-                    :max-tag-count="4"
-                    allowClear
-                    style="width: 70%; margin-left: 10px"
-                    placeholder="请选择"
-                    size="small"
-                    :options="tsOptions"
-                    @search="onTSSearch"
-                    @change="onTSChange"
-                    @blur="onTSBlur"
+                  <a-form-item
+                    :label="selectTitle"
+                    name="tsFileValue"
+                    class="ts-import-select-item"
+                    :rules="[{ required: true, message: '请选择ts文件!' }]"
                   >
-                    <template #dropdownRender="{ menuNode: menu }">
-                      <v-nodes :vnodes="menu" />
-                      <a-divider style="margin: 4px 0" />
-                      <div
-                        style="padding: 4px 8px; cursor: pointer"
-                        @mousedown="(e) => e.preventDefault()"
-                      >
-                        <a-button type="link" @click="selectAllTs"
-                          >全选</a-button
+                    <a-select
+                      v-model:value="tsFile.tsFileValue"
+                      v-model:searchValue="searchTSValue"
+                      mode="multiple"
+                      :max-tag-count="4"
+                      allowClear
+                      class="ts-import-select"
+                      placeholder="请选择"
+                      size="small"
+                      :options="tsOptions"
+                      @search="onTSSearch"
+                      @change="onTSChange"
+                      @blur="onTSBlur"
+                    >
+                      <template #dropdownRender="{ menuNode: menu }">
+                        <v-nodes :vnodes="menu" />
+                        <a-divider style="margin: 4px 0" />
+                        <div
+                          style="padding: 4px 8px; cursor: pointer"
+                          @mousedown="(e) => e.preventDefault()"
                         >
-                        <a-button type="link" @click="clearAllTs"
-                          >清空</a-button
-                        >
-                      </div>
-                    </template>
-                  </a-select>
+                          <a-button type="link" @click="selectAllTs"
+                            >全选</a-button
+                          >
+                          <a-button type="link" @click="clearAllTs"
+                            >清空</a-button
+                          >
+                        </div>
+                      </template>
+                    </a-select>
+                  </a-form-item>
+                </a-form>
+                <div class="ts-import-actions">
+                  <TsConfigImportButton
+                    :options="tsOptions"
+                    :language-codes="languageCodes"
+                    v-model="tsFile.tsFileValue"
+                    :disabled="!tsOptionsLoaded || !languageCodesLoaded"
+                  />
                   <a-button
                     type="primary"
                     ghost
                     size="small"
-                    style="float: right"
                     :loading="loading"
                     @click="importEntryData"
                     >导入</a-button
                   >
-                </a-form-item>
-              </a-form>
+                </div>
+              </div>
             </div>
             <div
               class="dataTypeBox"
@@ -1021,6 +1035,7 @@ import {
 import { setModalAriaHidden } from "@/utils/domUtils";
 import { handleAsyncRequest } from "@/utils/requestUtils";
 import FileSelectWithEncoding from "@/components/FileSelectWithEncoding/index.vue";
+import TsConfigImportButton from "@/views/workbench/components/TsConfigImportButton.vue";
 import {
   DEFAULT_ENCODING,
   CSV_ONLY_ACCEPT,
@@ -1061,6 +1076,7 @@ export default {
     ColumnActions,
     LanguageFilter,
     FileSelectWithEncoding,
+    TsConfigImportButton,
     VNodes: (_, { attrs }) => {
       return attrs.vnodes;
     },
@@ -1081,7 +1097,19 @@ export default {
     classifyLimit: {
       type: Object,
     },
+    languageCodes: {
+      type: Array,
+      default: () => [],
+    },
+    languageCodesLoaded: {
+      type: Boolean,
+      default: false,
+    },
   },
+  /**
+   * 初始化工作台导入弹窗的本地交互状态。
+   * @returns {Record<string, any>} 弹窗所需的响应式状态。
+   */
   data() {
     return {
       // 当前登录用户信息（从 Vuex 注入），用于一些接口参数（如 departmentType）
@@ -1109,6 +1137,7 @@ export default {
       selectedRows: [],
       accept: CSV_ONLY_ACCEPT,
       tsOptions: [],
+      tsOptionsLoaded: false,
       selectTitle: "",
       tsFile: {
         tsFileValue: [],
@@ -1877,22 +1906,28 @@ export default {
         this.getEnumList();
       }
     },
-    // 获取ts文件
-    getTsFiles() {
-      let params = {
+    /**
+     * 获取当前语种可选 TS 文件并记录候选项加载状态。
+     * @returns {Promise<void>} 请求完成后结束。
+     */
+    async getTsFiles() {
+      this.tsOptionsLoaded = false;
+      this.tsOptions = [];
+      const params = {
         language: this.task.translateType,
         i18nUrl: this.ip,
       };
-      getFileListByLang(params).then((res) => {
-        this.tsOptions = [];
-        res.data.list.forEach((item) => {
-          let option = {
-            label: item,
-            value: item,
-          };
-          this.tsOptions.push(option);
-        });
-      });
+      try {
+        const res = await getFileListByLang(params);
+        const options = res.data.list.map((item) => ({
+          label: item,
+          value: item,
+        }));
+        this.tsOptions = options;
+        this.tsOptionsLoaded = true;
+      } catch (error) {
+        message.error("TS文件列表获取失败：" + error.message);
+      }
     },
     // 获取辞典文件
     getDictionary() {
@@ -3008,6 +3043,39 @@ export default {
     .import-flow-item--action {
       margin-left: auto;
     }
+    .ts-import-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .ts-import-form {
+      flex: 1;
+      min-width: 0;
+      :deep(.ant-form-item) {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        margin-bottom: 0;
+      }
+      :deep(.ant-form-item-control) {
+        flex: 1;
+        min-width: 0;
+      }
+      :deep(.ant-form-item-control-input-content) {
+        min-width: 0;
+      }
+    }
+    .ts-import-select {
+      width: 100%;
+      min-width: 0;
+    }
+    .ts-import-actions {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 8px;
+    }
     .file-import-item {
       margin-bottom: 0;
     }
@@ -3021,6 +3089,17 @@ export default {
       font-size: 12px;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+    @media (max-width: 768px) {
+      .ts-import-row {
+        flex-wrap: wrap;
+      }
+      .ts-import-form {
+        flex-basis: 100%;
+      }
+      .ts-import-actions {
+        margin-left: auto;
+      }
     }
   }
 

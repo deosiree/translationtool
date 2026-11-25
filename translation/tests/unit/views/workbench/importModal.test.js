@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ImportModal from '@/views/workbench/importModal.vue'
+import TsConfigImportButton from '@/views/workbench/components/TsConfigImportButton.vue'
 import { createUserStoreMock, createNullUserStoreMock } from '../../testUtils/userStoreMock'
 import * as validationUtils from '@/utils/validationUtils'
 import { isLoading, resetLoading } from '@/composables/useLoading'
@@ -28,6 +29,14 @@ vi.mock('@/http/api/workbench', () => ({
   updateEntryList: vi.fn(() => Promise.resolve({ data: { list: [], totalNum: 0 } })),
   getEntryTempByTaskID: vi.fn(() => Promise.resolve({ data: { list: [], totalNum: 0 } })),
   getEntryInfoList: vi.fn(() => Promise.resolve({ data: { list: [], totalNum: 0 } })),
+  getFileListByLang: vi.fn(() => Promise.resolve({ data: { list: [] } })),
+}))
+
+vi.mock('@/http/api/i18Server', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getFileListByLang: vi.fn(() =>
+    Promise.resolve({ data: { list: [] } }),
+  ),
 }))
 
 vi.mock('@/http/api/glossary', () => ({
@@ -85,10 +94,14 @@ function importModalTableStubs() {
       props: ['layout', 'model', 'rules'],
       template: '<form class="a-form-stub"><slot /></form>',
     },
-    'a-form-item': { template: '<div class="a-form-item"><slot /></div>' },
+    'a-form-item': {
+      props: ['label', 'name', 'rules'],
+      template: '<div class="a-form-item" :data-name="name" :data-required="rules?.some(rule => rule.required)"><slot /></div>',
+    },
     'a-button': true,
     'a-select': true,
     'a-upload': true,
+    'a-modal': true,
     'a-input': true,
     'a-radio': true,
     'a-radio-group': true,
@@ -225,6 +238,116 @@ describe('ImportModal - user 属性重构测试', () => {
       // 验证 user 为 null 时不会报错
       expect(wrapper.vm.$store.state.user).toBeNull()
     })
+  })
+})
+
+describe('ImportModal - TS JSON 配置读取', () => {
+  let wrapper
+
+  /**
+   * 挂载工作台导入弹窗并提供最小 Vuex 与部门状态。
+   * @param {Object} extraProps 覆盖默认属性的测试属性。
+   * @returns {import('@vue/test-utils').VueWrapper} 导入弹窗包装器。
+   */
+  function mountImportModal(extraProps = {}) {
+    return mount(ImportModal, {
+      props: {
+        visible: true,
+        currentTask: { translateType: '中文' },
+        languageCodes: ['zh_CN'],
+        languageCodesLoaded: true,
+        ...extraProps,
+      },
+      global: {
+        mocks: {
+          ...createUserStoreMock(),
+          $currentDepartment: null,
+        },
+        stubs: importModalTableStubs(),
+      },
+    })
+  }
+
+  afterEach(() => {
+    if (wrapper) wrapper.unmount()
+    vi.clearAllMocks()
+  })
+
+  it('只在 TS 模式显示入口，且候选文件和语言 code 加载完成前禁用', async () => {
+    const { getFileListByLang } = await import('@/http/api/i18Server')
+    getFileListByLang.mockResolvedValue({
+      data: { list: ['module_zh_CN.ts'] },
+    })
+    wrapper = mountImportModal({ languageCodesLoaded: false })
+
+    expect(wrapper.vm.dataType).toBe('file')
+    expect(wrapper.findComponent(TsConfigImportButton).exists()).toBe(false)
+    wrapper.vm.dataType = 'ts'
+    await nextTick()
+
+    const configButton = wrapper.findComponent(TsConfigImportButton)
+    expect(configButton.exists()).toBe(true)
+    expect(configButton.props('disabled')).toBe(true)
+
+    await wrapper.vm.getTsFiles()
+    await nextTick()
+
+    expect(wrapper.vm.tsOptionsLoaded, '候选项请求成功后应解除禁用').toBe(true)
+    expect(configButton.props('languageCodes')).toEqual(['zh_CN'])
+    expect(configButton.props('disabled')).toBe(true)
+
+    await wrapper.setProps({ languageCodesLoaded: true })
+    await nextTick()
+
+    expect(configButton.props('disabled')).toBe(false)
+    expect(wrapper.vm.tsOptions).toEqual([
+      { label: 'module_zh_CN.ts', value: 'module_zh_CN.ts' },
+    ])
+    const tsImportRow = wrapper.find('.ts-import-row')
+    const tsImportActions = tsImportRow.find('.ts-import-actions')
+    expect(tsImportRow.exists()).toBe(true)
+    expect(tsImportActions.find('.ts-config-import').exists()).toBe(true)
+    const configControl = tsImportActions.find('.ts-config-import').element
+    const importControl = tsImportActions.element.lastElementChild
+    expect(configControl.nextElementSibling).toBe(importControl)
+    expect(importControl.tagName.toLowerCase()).toBe('a-button-stub')
+
+    wrapper.vm.dataType = 'file'
+    await nextTick()
+    expect(wrapper.vm.dataType).toBe('file')
+    expect(wrapper.find('.ts-config-import').exists()).toBe(false)
+  })
+
+  it('读取确认只更新 TS 选择，不触发导入且保留默认新建筛选', async () => {
+    wrapper = mountImportModal()
+    wrapper.vm.dataType = 'ts'
+    wrapper.vm.tsOptionsLoaded = true
+    await nextTick()
+    const configButton = wrapper.findComponent(TsConfigImportButton)
+    const importSpy = vi.spyOn(wrapper.vm, 'importEntryData')
+
+    configButton.vm.$emit('update:modelValue', ['module_zh_CN.ts'])
+    await nextTick()
+
+    expect(wrapper.vm.tsFile.tsFileValue).toEqual(['module_zh_CN.ts'])
+    expect(wrapper.vm.isExist).toBe('0')
+    expect(wrapper.find('[data-name="tsFileValue"]').attributes('data-required')).toBe('true')
+    expect(importSpy).not.toHaveBeenCalled()
+  })
+
+  it('全量缺失确认应用空选择并保留 TS 选择必填规则', async () => {
+    wrapper = mountImportModal()
+    wrapper.vm.dataType = 'ts'
+    wrapper.vm.tsOptionsLoaded = true
+    await nextTick()
+    const configButton = wrapper.findComponent(TsConfigImportButton)
+
+    configButton.vm.$emit('update:modelValue', [])
+    await nextTick()
+
+    expect(wrapper.vm.tsFile.tsFileValue).toEqual([])
+    expect(wrapper.find('[data-name="tsFileValue"]').attributes('data-required')).toBe('true')
+    expect(wrapper.vm.isExist).toBe('0')
   })
 })
 

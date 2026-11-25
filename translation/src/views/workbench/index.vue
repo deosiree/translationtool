@@ -375,6 +375,8 @@
     :visible="importVisible"
     :currentTask="currentTask"
     :classifyLimit="classifyLimit"
+    :language-codes="translateTypes.map((item) => item.code)"
+    :language-codes-loaded="translateTypesLoaded"
     @handleClose="importClose"
     @afterSave="refreshTaskBadges"
   />
@@ -621,6 +623,7 @@ export default {
       queryLoading: false,
       selectedLanguage: null, // 新增：用于存储用户选择的语种
       translateTypes: [], // 新增：下拉框的语种选项
+      translateTypesLoaded: false,
       translateTypeVisible: false, // 新增：控制语种选择弹窗的显示与隐藏
       currentTask: {},
       timeLineBtn: true,
@@ -897,11 +900,15 @@ export default {
       });
       return { tasks: tasks, totalNum: totalTaskPendingNum };
     },
-    // 获取翻译语种（模块级缓存，与悬浮工具箱等共享同一请求）
+    /**
+     * 通过共享语种缓存加载接口返回的 code，供工作台 TS 配置匹配使用。
+     * @returns {Promise<void>} 语种列表加载或错误处理完成后结束。
+     */
     getLanguage() {
-      fetchLanguages()
+      return fetchLanguages()
         .then((res) => {
           this.translateTypes = res.data.list;
+          this.translateTypesLoaded = true;
         })
         .catch((err) => {
           console.error("获取语种列表失败:", err);
