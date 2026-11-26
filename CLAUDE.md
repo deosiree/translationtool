@@ -1,0 +1,1 @@
+开始工作前读取根目录 `AGENTS.md`、`AI_WORKFLOW.md` 和 `CONTRIBUTING.md`。若 `AGENTS.local.md` 存在，也读取它作为本机架构与 Harness 补充；它不能覆盖仓库共享规范。Issue/PR 语言、模板、DCM 栏目顺序、分支基线和用户授权以 `CONTRIBUTING.md`、`AI_WORKFLOW.md` 与 `.github/` 模板为准。
