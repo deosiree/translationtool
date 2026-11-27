@@ -29,4 +29,4 @@
 
 ## Agent 入口
 
-仓库级 AI 工作边界见根目录 `AGENTS.md` 和 `AI_WORKFLOW.md`。若根目录存在 `AGENTS.local.md`，Agent 应读取它以恢复本机架构与 Harness 约束；该文件只作本机补充，不能覆盖本文件、`AI_WORKFLOW.md` 或 `.github/` 模板中的共享规则。各 Agent 兼容入口都应指向这些受版本控制的规范。
+仓库级 AI 工作边界见根目录 `AGENTS.md` 和 `AI_WORKFLOW.md`；项目架构与 Harness 规则统一维护在受版本控制的 `AGENTS.md` 及其指向的 `translation/docs/` 文档中。各 Agent 兼容入口只引用这些规范。Issue/PR 语言、栏目、DCM 格式和授权仍以本文件、`AI_WORKFLOW.md` 与 `.github/` 模板为准。
