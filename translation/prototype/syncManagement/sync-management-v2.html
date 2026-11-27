@@ -610,11 +610,67 @@
     .operation-history-result[data-result="失败"],.operation-history-result[data-result="未解决冲突"] { color:#9a4c36; }
     .operation-history-result[data-result="已终止"] { color:#916b20; }
     .operation-history-empty { color:var(--muted); font-size:10px; }
+    .git-status-banner { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:9px 11px; border:1px solid #d9e6e0; border-radius:4px; color:#285e48; background:#f3f8f5; font-size:10px; line-height:1.55; }
+    .git-status-banner.is-diverged { border-color:#e7d7b4; color:#7d5816; background:#fcf7eb; }
+    .git-status-banner strong { font-weight:700; }
+    .git-status-commit { font:10px Consolas,monospace; color:#315b70; }
+    .git-status-section { margin-top:12px; }
+    .git-language-list { border-top:1px solid var(--soft-line); }
+    .git-language-row { border-bottom:1px solid var(--soft-line); }
+    .git-language-item { display:grid; grid-template-columns:minmax(78px,.7fr) minmax(110px,1.4fr) minmax(90px,.7fr) minmax(56px,.45fr) auto; gap:10px; align-items:center; width:100%; padding:8px 9px; color:var(--ink); }
+    .git-language-name { display:inline-flex; gap:6px; align-items:center; color:#2c414a; font-size:11px; font-weight:700; }
+    .git-mini-bar { position:relative; width:100%; height:9px; overflow:hidden; border-radius:3px; background:#e5eaec; }
+    .git-mini-bar > span { display:block; height:100%; border-radius:inherit; background:#3276b1; }
+    .git-mini-bar.is-complete > span { background:#1a9b68; }
+    .git-mini-bar.is-empty > span { background:#bd4b4b; }
+    .git-language-counts { color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .git-language-percent { color:#1f5e80; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+    .git-badge { display:inline-flex; align-items:center; justify-content:center; min-height:20px; padding:1px 7px; border-radius:10px; font-size:9px; font-weight:700; white-space:nowrap; }
+    .git-badge.complete { color:#236745; background:#e7f4ed; }
+    .git-badge.incomplete { color:#8f5813; background:#fdf2df; }
+    .git-badge.empty { color:#982f2c; background:#fceceb; }
+    .git-source-head { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:7px; }
+    .git-source-head .detail-section-title { margin:0; }
+    .git-source-summary { color:var(--muted); font-size:10px; }
+    .git-source-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+    .git-source-search { flex:1 1 190px; min-width:150px; min-height:28px; padding:4px 8px; border:1px solid var(--line); border-radius:4px; color:var(--ink); background:#fff; font-size:10px; }
+    .git-source-select { min-height:28px; padding:4px 7px; border:1px solid var(--line); border-radius:4px; color:var(--ink); background:#fff; font-size:10px; }
+    .git-source-checkbox { display:inline-flex; gap:5px; align-items:center; color:#485a62; font-size:10px; white-space:nowrap; cursor:pointer; }
+    .git-source-checkbox input { margin:0; }
+    .git-source-table-scroll { width:100%; max-width:100%; overflow-x:auto; border:1px solid var(--soft-line); border-radius:4px; background:#fff; }
+    .git-source-table { width:100%; min-width:720px; border-collapse:collapse; font-size:10px; }
+    .git-source-table th,.git-source-table td { padding:7px 8px; border-bottom:1px solid var(--soft-line); text-align:left; vertical-align:middle; white-space:nowrap; }
+    .git-source-table thead th { background:#fafbfb; color:#586970; font-size:9px; font-weight:700; }
+    .git-source-table th.is-num,.git-source-table td.is-num { text-align:right; font-variant-numeric:tabular-nums; }
+    .git-source-table th.is-actions,.git-source-table td.is-actions { text-align:center; }
+    .git-source-table tbody tr.is-empty-source td { background:#fdf6ea; }
+    .git-source-title { font-family:Consolas,monospace; color:#2b4048; font-weight:600; }
+    .git-source-type { display:inline-block; padding:1px 5px; border:1px solid var(--line); border-radius:3px; color:#485a62; background:#f8fafb; font-size:9px; }
+    .git-cell-complete { color:#236745; }
+    .git-cell-warn { color:#982f2c; font-weight:700; }
+    .git-cell-zero { color:#982f2c; font-weight:700; }
+    .git-cell-na { color:#8b979d; }
+    .git-source-detail-btn { min-height:24px; padding:2px 9px; font-size:10px; }
+    .git-source-empty { padding:14px; color:var(--muted); font-size:10px; text-align:center; }
+    #gitSourceDetailDialog.git-source-detail-dialog { box-sizing:border-box; width:60vw; height:60vh; max-width:60vw; max-height:60vh; padding:0; }
+    #gitSourceDetailDialog .dialog-body { display:flex; flex-direction:column; gap:10px; padding:12px 16px; min-height:0; overflow:hidden; }
+    .git-entry-toolbar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; flex-shrink:0; }
+    .git-entry-search { flex:1 1 200px; min-width:160px; min-height:30px; padding:5px 9px; border:1px solid var(--line); border-radius:4px; color:var(--ink); background:#fff; font-size:11px; }
+    .git-entry-summary { margin-left:auto; color:var(--muted); font-size:10px; white-space:nowrap; }
+    .git-entry-table-scroll { flex:1 1 auto; min-height:0; overflow:auto; border:1px solid var(--soft-line); border-radius:4px; background:#fff; }
+    .git-entry-table { width:100%; min-width:740px; border-collapse:collapse; font-size:10px; }
+    .git-entry-table th,.git-entry-table td { padding:7px 8px; border-bottom:1px solid var(--soft-line); text-align:left; vertical-align:top; }
+    .git-entry-table thead th { position:sticky; top:0; z-index:1; background:#fafbfb; color:#586970; font-size:9px; font-weight:700; white-space:nowrap; }
+    .git-entry-table th.is-index,.git-entry-table td.is-index { width:44px; text-align:center; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .git-entry-table td.is-status { width:92px; white-space:nowrap; }
+    .git-entry-term { font-weight:600; color:#2b4048; }
+    .git-entry-missing { color:#982f2c; font-weight:700; }
+    .git-entry-na { color:#8b979d; }
     .is-disabled,button:disabled,select:disabled { cursor:not-allowed; }
     @media (max-width:1100px) { .layout { grid-template-columns:230px minmax(0,1fr); } .language-toggle { grid-template-columns:minmax(65px,.8fr) repeat(3,minmax(68px,1fr)); gap:5px; } .language-charts { grid-template-columns:1fr; } .chart-body { max-width:620px; } }
-    @media (max-width:800px) { .app { height:auto; min-height:100vh; overflow:visible; } .main { height:auto; min-height:calc(100vh - 70px); overflow:visible; padding:0 10px; } .topbar { align-items:flex-start; flex-direction:column; padding:10px 0 12px; } .layout { display:flex; flex-direction:column; height:auto; min-height:0; flex:0 0 auto; } .queue-panel { position:static; flex:0 0 auto; border-right:1px solid var(--line); } .binding-table-panel { flex:0 0 auto; height:calc(100vh - 230px); min-height:500px; } .layout.detail-open { height:auto; } .layout > .detail-resizer { flex:0 0 9px; } .layout > .detail-drawer { flex:0 0 var(--detail-height,420px); height:var(--detail-height,420px); } .language-charts { grid-template-columns:repeat(3,minmax(0,1fr)); } .chart-body { max-width:none; } .binding-details { grid-template-columns:1fr; } .binding-field.wide { grid-column:auto; } .commit-comparison { grid-template-columns:1fr; } .permission-grant { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .permission-composer { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:800px) { .app { height:auto; min-height:100vh; overflow:visible; } .main { height:auto; min-height:calc(100vh - 70px); overflow:visible; padding:0 10px; } .topbar { align-items:flex-start; flex-direction:column; padding:10px 0 12px; } .layout { display:flex; flex-direction:column; height:auto; min-height:0; flex:0 0 auto; } .queue-panel { position:static; flex:0 0 auto; border-right:1px solid var(--line); } .binding-table-panel { flex:0 0 auto; height:calc(100vh - 230px); min-height:500px; } .layout.detail-open { height:auto; } .layout > .detail-resizer { flex:0 0 9px; } .layout > .detail-drawer { flex:0 0 var(--detail-height,420px); height:var(--detail-height,420px); } .language-charts { grid-template-columns:repeat(3,minmax(0,1fr)); } .chart-body { max-width:none; } .git-language-item { grid-template-columns:minmax(72px,1fr) minmax(80px,1.2fr) auto auto; gap:6px 8px; } .git-language-counts { grid-column:1 / -1; } #gitSourceDetailDialog.git-source-detail-dialog { width:calc(100vw - 24px); height:75vh; max-width:calc(100vw - 24px); max-height:75vh; } .binding-details { grid-template-columns:1fr; } .binding-field.wide { grid-column:auto; } .commit-comparison { grid-template-columns:1fr; } .permission-grant { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .permission-composer { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:520px) { .app { grid-template-columns:56px minmax(0,1fr); } .sidebar { padding-right:6px; padding-left:6px; } .brand { justify-content:center; padding-right:0; padding-left:0; } .brand-name,.brand-sub,.nav-caption,.sidebar-note { display:none; } .nav-item { justify-content:center; padding-right:0; padding-left:0; font-size:0; } .nav-icon { font-size:14px; } }
-    @media (max-width:510px) { .detail-drawer-head { padding:8px 10px 7px; } .detail-tabs { padding:0 8px; overflow-x:auto; } .detail-tab { flex:0 0 auto; padding:0 8px; } .detail-content { padding:8px 9px 10px; } .language-toggle { grid-template-columns:1fr; gap:4px; } .language-summary { justify-content:flex-start; } .language-charts { grid-template-columns:1fr; } .permission-grant { grid-template-columns:minmax(0,1fr); } .permission-composer { grid-template-columns:minmax(0,1fr); } }
+    @media (max-width:510px) { .detail-drawer-head { padding:8px 10px 7px; } .detail-tabs { padding:0 8px; overflow-x:auto; } .detail-tab { flex:0 0 auto; padding:0 8px; } .detail-content { padding:8px 9px 10px; } .language-toggle { grid-template-columns:1fr; gap:4px; } .language-summary { justify-content:flex-start; } .language-charts { grid-template-columns:1fr; } .git-language-item { grid-template-columns:1fr auto; gap:5px 8px; } .git-mini-bar { grid-column:1 / -1; } .git-source-search { flex:1 1 100%; } .permission-grant { grid-template-columns:minmax(0,1fr); } .permission-composer { grid-template-columns:minmax(0,1fr); } }
     @media (max-width:1100px) { .app { grid-template-columns:190px minmax(0,1fr); } .workflow-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:800px) { .app { display:block; } .sidebar { min-height:auto; padding:10px; } .brand { padding:2px 9px 10px; } .nav-caption,.sidebar-spacer,.sidebar-note { display:none; } .nav-item { display:inline-flex; width:auto; margin-right:4px; padding:7px 9px; } .top-actions { justify-content:flex-start; } .queue-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; } .queue-item { margin:0; } .workflow-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .merge-grid { grid-template-columns:1fr; } .merge-content,textarea.merge-editor { min-height:80px; } }
     @media (max-width:700px) { .binding-category-row.has-category-suffix { grid-template-columns:1fr; gap:0; } }
@@ -660,9 +716,10 @@
         <button class="detail-resizer tip" id="detailResizer" type="button" role="separator" aria-orientation="horizontal" aria-label="调整详情面板高度" aria-controls="detailDrawer" aria-valuemin="20" aria-valuemax="60" aria-valuenow="30" data-tip="拖动调整表格和详情面板的高度；也可用上下方向键调整。" hidden></button>
         <aside class="detail-drawer" id="detailDrawer" aria-labelledby="detailDrawerTitle" hidden>
           <header class="detail-drawer-head"><div class="detail-drawer-title-wrap"><div class="detail-drawer-title" id="detailDrawerTitle"></div><div class="detail-drawer-subtitle" id="detailDrawerSubtitle"></div></div><button class="detail-drawer-close tip" type="button" data-action="close-detail-drawer" aria-label="关闭绑定详情" data-tip="关闭详情面板">×</button></header>
-          <div class="detail-tabs" role="tablist" aria-label="绑定详情"><button class="detail-tab" id="detailStatusTab" type="button" role="tab" aria-selected="true" aria-controls="detailStatusPanel" data-action="select-detail-tab" data-tab="status">数据库翻译状态</button><button class="detail-tab" id="detailBindingTab" type="button" role="tab" aria-selected="false" aria-controls="detailBindingPanel" data-action="select-detail-tab" data-tab="binding" tabindex="-1">绑定关系</button><button class="detail-tab" id="detailPermissionTab" type="button" role="tab" aria-selected="false" aria-controls="detailPermissionPanel" data-action="select-detail-tab" data-tab="permissions" tabindex="-1">权限管理</button></div>
+          <div class="detail-tabs" role="tablist" aria-label="绑定详情"><button class="detail-tab" id="detailStatusTab" type="button" role="tab" aria-selected="true" aria-controls="detailStatusPanel" data-action="select-detail-tab" data-tab="status">数据库翻译状态</button><button class="detail-tab" id="detailGitStatusTab" type="button" role="tab" aria-selected="false" aria-controls="detailGitStatusPanel" data-action="select-detail-tab" data-tab="git-status" tabindex="-1">Git 翻译状态</button><button class="detail-tab" id="detailBindingTab" type="button" role="tab" aria-selected="false" aria-controls="detailBindingPanel" data-action="select-detail-tab" data-tab="binding" tabindex="-1">绑定关系</button><button class="detail-tab" id="detailPermissionTab" type="button" role="tab" aria-selected="false" aria-controls="detailPermissionPanel" data-action="select-detail-tab" data-tab="permissions" tabindex="-1">权限管理</button></div>
           <div class="detail-content">
             <section class="detail-panel" id="detailStatusPanel" role="tabpanel" aria-labelledby="detailStatusTab"><div class="detail-overview" id="detailOverview"></div><div class="language-list" id="languageStats"></div></section>
+            <section class="detail-panel" id="detailGitStatusPanel" role="tabpanel" aria-labelledby="detailGitStatusTab" hidden><div class="git-status-banner" id="gitStatusBanner"></div><section class="git-status-section" aria-label="Git 语种翻译完整度"><h3 class="detail-section-title">语种翻译完整度</h3><div class="git-language-list" id="gitLanguageStats"></div></section><section class="git-status-section" aria-label="Git 词条来源列表"><div class="git-source-head"><h3 class="detail-section-title">Git 词条来源列表</h3><span class="git-source-summary" id="gitSourceSummary"></span></div><div class="git-source-toolbar" id="gitSourceToolbar"><input class="git-source-search" id="gitSourceSearch" type="search" placeholder="搜索词条来源模块名或类型" aria-label="搜索词条来源"><select class="git-source-select" id="gitSourceTypeFilter" aria-label="筛选词条来源类型"><option value="all">全部类型</option><option value="ts">TS</option><option value="dic">辞典</option></select><label class="git-source-checkbox"><input id="gitSourceIncompleteOnly" type="checkbox"><span>仅看未完成 / 异常</span></label></div><div class="git-source-table-scroll" id="gitSourceTableWrap"></div></section></section>
             <section class="detail-panel" id="detailBindingPanel" role="tabpanel" aria-labelledby="detailBindingTab" hidden><dl class="binding-details" id="bindingDetails"></dl><section class="commit-section"><h3 class="detail-section-title">提交对比</h3><div class="commit-relation" id="commitRelation"></div><div class="commit-comparison" id="commitDetails"></div></section></section>
             <section class="detail-panel" id="detailPermissionPanel" role="tabpanel" aria-labelledby="detailPermissionTab" hidden><div id="permissionOwner" class="permission-owner"></div><div id="permissionGrantList" class="permission-grant-list"></div><div class="permission-composer" id="permissionComposer"><select id="permissionDepartment" aria-label="授权部门"></select><select id="permissionUser" aria-label="授权用户" hidden></select><details class="permission-multiselect" data-permission-selector><summary data-permission-summary aria-label="选择权限">只读</summary><div class="permission-options"><label><input data-permission-option type="checkbox" value="read" checked>只读</label><label><input data-permission-option type="checkbox" value="sync">可同步</label><label><input data-permission-option type="checkbox" value="conflict">可解决冲突</label></div></details><button class="button small" type="button" data-action="add-permission" data-requires="manage">添加授权</button><button class="button small primary" type="button" data-action="save-permissions" data-requires="manage">保存</button></div><div class="permission-note">选择“可同步”或“可解决冲突”时会自动勾选“只读”；存在上述权限时只读不能取消。多个授权范围的权限合并生效。</div></section>
           </div>
@@ -807,6 +864,27 @@
 
   <dialog id="bindingDialog" aria-labelledby="bindingTitle"><div class="dialog-head"><div><div class="dialog-title" id="bindingTitle">新建绑定关系</div><span class="dialog-subtitle">Mock 数据只保存在当前页面</span></div><button class="dialog-close" type="button" data-action="close-dialog" aria-label="关闭">×</button></div><form id="bindingForm"><div class="dialog-body"><div class="binding-field"><label class="panel-sub" for="newRepo">Git 仓库地址</label><input id="newRepo" required value="git@10.17.196.23:platform/lang.git"></div><div class="binding-field"><label class="panel-sub" for="newBranch">远端分支</label><input id="newBranch" required value="develop"></div><div class="binding-field"><label class="panel-sub" for="newBranchUrl">分支绝对路径</label><input id="newBranchUrl" type="url" required placeholder="https://git.example.com/group/project/-/tree/develop" autocomplete="url"></div><div class="binding-category-row"><div class="binding-field category-path-field"><label class="panel-sub" id="newTargetLabel" for="newTargetDisplay">产品分类路径</label><div class="category-picker" id="bindingCategoryPicker"><input id="newTarget" type="hidden"><button class="category-picker-trigger" id="newTargetDisplay" type="button" data-action="toggle-binding-category-picker" aria-haspopup="tree" aria-expanded="false" aria-labelledby="newTargetLabel newTargetDisplayText"><span class="category-picker-value" id="newTargetDisplayText">请选择可见分类</span><span class="category-picker-caret" aria-hidden="true">⌄</span></button><div class="category-tree-popup" id="categoryTreePopup" hidden><input class="category-tree-search" id="categoryTreeSearch" type="search" placeholder="关键字搜索" aria-label="搜索产品分类" autocomplete="off"><ul class="category-tree" id="categoryTree" role="tree" aria-label="产品分类"></ul></div></div></div><div class="binding-field category-suffix-field" id="newCategoryFields" hidden><label class="panel-sub" for="newCategorySuffix">新分类名称</label><input id="newCategorySuffix" autocomplete="off"><p class="binding-field-help">将在所选父路径下创建分类，并自动启动首次远端拉取。</p></div></div><label class="binding-mode-toggle"><input id="newCategoryMode" type="checkbox" aria-controls="newCategoryFields"><span>为远端分支新建分类</span></label></div><div class="dialog-foot"><button class="button" type="button" data-action="close-dialog">取消</button><button class="button primary" type="submit">保存绑定并拉取</button></div></form></dialog>
   <dialog id="pendingCommitDialog" aria-labelledby="pendingCommitTitle"><div class="dialog-head"><div><div class="dialog-title" id="pendingCommitTitle">提交并推送</div><span class="dialog-subtitle">提交说明将用于生成本地提交记录。</span></div><button class="dialog-close" type="button" data-action="close-pending-commit" aria-label="关闭">×</button></div><form id="pendingCommitForm" novalidate><div class="dialog-body"><div class="binding-field"><label class="panel-sub" for="pendingCommitMessage">提交说明</label><textarea id="pendingCommitMessage" required rows="4" aria-describedby="pendingCommitHelp"></textarea><p class="binding-field-help" id="pendingCommitHelp">请输入非空提交说明；提交后会继续推送到远端分支。</p></div></div><div class="dialog-foot"><button class="button" type="button" data-action="close-pending-commit">取消</button><button class="button primary" type="submit">提交并推送</button></div></form></dialog>
+
+  <dialog id="gitSourceDetailDialog" class="git-source-detail-dialog" aria-labelledby="gitSourceDetailTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="dialog-title" id="gitSourceDetailTitle">词条来源详情</div>
+        <span class="dialog-subtitle" id="gitSourceDetailSubtitle"></span>
+      </div>
+      <button class="dialog-close" type="button" data-action="close-git-source-detail" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="git-entry-toolbar">
+        <input class="git-entry-search" id="gitEntrySearch" type="search" placeholder="搜索词条或译文" aria-label="搜索文件内词条">
+        <label class="git-source-checkbox"><input id="gitEntryUntranslatedOnly" type="checkbox"><span>仅看未翻译</span></label>
+        <span class="git-entry-summary" id="gitEntrySummary"></span>
+      </div>
+      <div class="git-entry-table-scroll" id="gitEntryTableWrap"></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="button" type="button" data-action="close-git-source-detail">关闭</button>
+    </div>
+  </dialog>
 
   <div id="pageTooltip" popover="manual" role="tooltip" aria-hidden="true"></div>
 
@@ -1745,6 +1823,18 @@
     ];
     const detailBranches = ['develop','mon-cn-1.12.0','mon-cn-1.12.0-win','mon-cn-1.14.0','mon-cn-1.15.0','mon-cn-1.16.0','mon-cn-1.17.0','mon-cn-1.18.0','mon-cn-1.19.0'];
     const branchSourceColors = ['#6d5aa9','#168a8f','#6b7b83','#3276b1','#a86b18'];
+    const gitSourceCatalog = [
+      {title:'graphic_g_file',link:'ts',weight:18},
+      {title:'curve_base_api',link:'ts',weight:15},
+      {title:'gui_integrate_alarmconfig',link:'ts',weight:20},
+      {title:'gui_integrate_sec_selfcheck',link:'ts',weight:11},
+      {title:'report_plugin',link:'ts',weight:13},
+      {title:'qtbase',link:'ts',weight:16},
+      {title:'hisdb_info_widget',link:'ts',weight:12},
+      {title:'common_alarm_dic',link:'dic',weight:10},
+      {title:'sys_status_dic',link:'dic',weight:8},
+      {title:'device_proto_dic',link:'dic',weight:9}
+    ];
     const mockUserDirectory = [
       {id:'u-admin',userName:'林倩',roleName:'超级管理员',department:'通用平台部',canCreateBinding:true,canTerminate:true},
       {id:'u-dev',userName:'周凯',roleName:'开发人员',department:'通用平台部'},
@@ -1841,6 +1931,10 @@
       'bind-conflict-partial':{creatorId:'u-admin',grants:[{scope:'department',target:'通用平台部',access:'write',conflict:false},{scope:'member',target:'u-review',access:'read',conflict:true}]}
     };
     let activeDetailRow = null;
+    let activeGitStatistics = null;
+    let activeGitSourceDetail = null;
+    const gitStatusFilterState = {query:'',linkType:'all',incompleteOnly:false};
+    const gitEntryFilterState = {query:'',untranslatedOnly:false};
     let resizeStartY = 0;
     let resizeStartHeight = 0;
     let activeResizePointer = null;
@@ -1991,6 +2085,201 @@
       if(!denominator)return '0.0';
       const value=Math.round(count*1000/denominator)/10;
       return value.toFixed(1);
+    }
+
+    /** 在各桶容量上限约束下按权重守恒分配整数，保证总和等于目标值且不超容量。
+     * @param {number} total 待分配的目标总数。
+     * @param {number[]} capacities 每个桶允许的最大容量数组。
+     * @param {number[]} weights 每个桶的分配权重数组。
+     * @returns {number[]} 满足容量上限且总和守恒的整数数组。
+     */
+    function distributeCappedCounts(total,capacities,weights) {
+      const totalCapacity=capacities.reduce((sum,capacity)=>sum+Math.max(0,capacity),0);
+      if(total<=0||totalCapacity<=0)return capacities.map(()=>0);
+      const clampedTotal=Math.min(total,totalCapacity);
+      const initial=distributeCounts(clampedTotal,weights.map((weight,index)=>(capacities[index]>0?Math.max(1,weight):0)));
+      const counts=initial.map((count,index)=>Math.min(Math.max(0,capacities[index]),count));
+      let remaining=clampedTotal-counts.reduce((sum,count)=>sum+count,0);
+      while(remaining>0){
+        let progressed=false;
+        for(let index=0;index<counts.length&&remaining>0;index++){
+          if(counts[index]<capacities[index]){
+            counts[index]+=1;
+            remaining-=1;
+            progressed=true;
+          }
+        }
+        if(!progressed)break;
+      }
+      return counts;
+    }
+
+    /** 为各词条来源构造按语种守恒的翻译与未翻译分布，支持标记缺失语言文件。
+     * @param {number} totalEntries Git 远端分支当前词条总数。
+     * @param {Array<Object<string,any>>} languageTotals 各语种的已翻译与未翻译总数。
+     * @param {Array<Object<string,any>>} sourceTemplates 来源模块模板列表。
+     * @param {number} seed 用于调节来源权重分布的稳定种子。
+     * @returns {Array<Object<string,any>>} 包含整体及分语种统计的词条来源明细。
+     */
+    function buildGitSourceBreakdown(totalEntries,languageTotals,sourceTemplates,seed) {
+      const nonEmptyIndexes=sourceTemplates.map((item,index)=>(item.fixedCount===0?-1:index)).filter((index)=>index>=0);
+      const fixedSum=sourceTemplates.reduce((sum,item)=>sum+(typeof item.fixedCount==='number'&&item.fixedCount>0?item.fixedCount:0),0);
+      let entryCounts;
+      if(fixedSum===totalEntries&&sourceTemplates.every((item)=>typeof item.fixedCount==='number')){
+        entryCounts=sourceTemplates.map((item)=>item.fixedCount);
+      }else{
+        const allocated=distributeCounts(totalEntries,nonEmptyIndexes.map((index)=>sourceTemplates[index].weight));
+        entryCounts=sourceTemplates.map(()=>0);
+        nonEmptyIndexes.forEach((templateIndex,position)=>{entryCounts[templateIndex]=allocated[position];});
+      }
+      const perLanguageUntranslated=languageTotals.map((lang,langIndex)=>{
+        const explicit=sourceTemplates.map((item)=>item.untranslatedByLang?.[lang.code]);
+        if(explicit.every((value)=>typeof value==='number'))return explicit;
+        const capacities=entryCounts.map((count,sourceIndex)=>((sourceTemplates[sourceIndex].missingLanguages||[]).includes(lang.code)?0:count));
+        const weights=capacities.map((cap,sourceIndex)=>(cap>0?Math.max(1,((sourceIndex+1)*(langIndex+2)+seed)%11):0));
+        return distributeCappedCounts(lang.untranslated,capacities,weights);
+      });
+      return sourceTemplates.map((template,sourceIndex)=>{
+        const entryCount=entryCounts[sourceIndex];
+        const missingLangs=entryCount===0?detailLanguages.map((lang)=>lang.code):(template.missingLanguages||[]);
+        const languages={};
+        let availableLangCount=0;
+        let translatedSum=0;
+        let untranslatedSum=0;
+        languageTotals.forEach((lang,langIndex)=>{
+          const hasFile=entryCount>0&&!missingLangs.includes(lang.code);
+          if(!hasFile){
+            languages[lang.code]={hasFile:false,translated:0,untranslated:0,totalEntries:0,percent:null};
+            return;
+          }
+          availableLangCount+=1;
+          const untranslated=perLanguageUntranslated[langIndex][sourceIndex];
+          const translated=entryCount-untranslated;
+          translatedSum+=translated;
+          untranslatedSum+=untranslated;
+          languages[lang.code]={hasFile:true,translated,untranslated,totalEntries:entryCount,percent:formatPercent(translated,entryCount)};
+        });
+        const totalAllLangs=entryCount*availableLangCount;
+        return {
+          title:template.title,
+          link:template.link,
+          typeLabel:template.link==='dic'?'辞典':'TS',
+          entryCount,
+          isEmpty:entryCount===0,
+          availableLangCount,
+          missingLanguages:missingLangs,
+          totalAllLangs,
+          translatedSum,
+          untranslatedSum,
+          overallPercent:totalAllLangs?formatPercent(translatedSum,totalAllLangs):null,
+          languages
+        };
+      });
+    }
+
+    /** 构造绑定在 Git 远端分支的翻译完整度与词条来源统计。
+     * @param {Object<string,any>} profile 当前绑定详情。
+     * @param {Object<string,any>} dbStatistics 当前绑定的数据库翻译统计。
+     * @returns {Object<string,any>} Git 快照基准、语种完整度及词条来源列表。
+     */
+    function buildGitBindingStatistics(profile,dbStatistics) {
+      const state=profile.state||'';
+      const isSynced=state==='synced';
+      const seed=Array.from(profile.bindingId||'bind').reduce((sum,char)=>sum+char.charCodeAt(0),0);
+      const snapshotCommit=profile.commitState?.remoteHead||profile.lastCommit||null;
+      const snapshotCheckedAt=profile.lastSyncAt?formatBindingRefreshTime(new Date(profile.lastSyncAt)):(snapshotCommit?.date||'—');
+      let totalEntries=profile.totalEntries;
+      let languageTotals;
+      let templates;
+      if(isSynced){
+        templates=gitSourceCatalog.slice(0,6);
+        languageTotals=dbStatistics.languages.map((lang)=>({code:lang.code,name:lang.name,totalEntries:lang.totalEntries,translated:lang.translated,untranslated:lang.untranslated}));
+      }else if(profile.bindingId==='bind-checkout'){
+        totalEntries=profile.totalEntries;
+        templates=gitSourceCatalog.slice(0,6);
+        languageTotals=detailLanguages.map((lang)=>({code:lang.code,name:lang.name,totalEntries,translated:totalEntries,untranslated:0}));
+      }else if(profile.bindingId==='bind-web-shared'){
+        totalEntries=78;
+        templates=[
+          {title:'sys_status_dic',link:'dic',weight:8,fixedCount:0,untranslatedByLang:{english:0,russian:0,spanish:0,french:0,chinese:0}},
+          {title:'gui_integrate_alarmconfig',link:'ts',weight:20,fixedCount:18,untranslatedByLang:{english:0,russian:8,spanish:4,french:3,chinese:2}},
+          {title:'curve_base_api',link:'ts',weight:15,fixedCount:15,untranslatedByLang:{english:0,russian:5,spanish:3,french:2,chinese:2}},
+          {title:'graphic_g_file',link:'ts',weight:18,fixedCount:16,untranslatedByLang:{english:0,russian:0,spanish:0,french:2,chinese:2}},
+          {title:'common_alarm_dic',link:'dic',weight:10,fixedCount:10,untranslatedByLang:{english:0,russian:0,spanish:0,french:0,chinese:0}},
+          {title:'report_plugin',link:'ts',weight:13,fixedCount:11,untranslatedByLang:{english:0,russian:0,spanish:0,french:0,chinese:0}},
+          {title:'gui_integrate_sec_selfcheck',link:'ts',weight:11,fixedCount:8,missingLanguages:['spanish','french'],untranslatedByLang:{english:0,russian:0,spanish:0,french:0,chinese:0}}
+        ];
+        languageTotals=detailLanguages.map((lang)=>{
+          const availableTotal=templates.reduce((sum,item)=>sum+(item.fixedCount>0&&!(item.missingLanguages||[]).includes(lang.code)?item.fixedCount:0),0);
+          const untranslated=templates.reduce((sum,item)=>sum+((item.missingLanguages||[]).includes(lang.code)?0:(item.untranslatedByLang[lang.code]||0)),0);
+          return {code:lang.code,name:lang.name,totalEntries:availableTotal,translated:availableTotal-untranslated,untranslated};
+        });
+      }else{
+        const offset=(seed%7)+3;
+        totalEntries=Math.max(24,profile.totalEntries-offset);
+        templates=gitSourceCatalog.slice(0,6+(seed%2));
+        const gitMissingRatios=[.05,.12,.08,.06,.11];
+        languageTotals=detailLanguages.map((lang,index)=>{
+          const ratio=gitMissingRatios[index]+((seed+index)%3)*.015;
+          const untranslated=Math.min(totalEntries,Math.max(0,Math.round(totalEntries*ratio)));
+          return {code:lang.code,name:lang.name,totalEntries,translated:totalEntries-untranslated,untranslated};
+        });
+      }
+      const sources=buildGitSourceBreakdown(totalEntries,languageTotals,templates,seed);
+      const languages=detailLanguages.map((lang)=>{
+        const langTotal=sources.reduce((sum,source)=>sum+(source.languages[lang.code].hasFile?source.entryCount:0),0);
+        const langTranslated=sources.reduce((sum,source)=>sum+(source.languages[lang.code].hasFile?source.languages[lang.code].translated:0),0);
+        const langUntranslated=langTotal-langTranslated;
+        return {code:lang.code,name:lang.name,totalEntries:langTotal,translated:langTranslated,untranslated:langUntranslated,percent:formatPercent(langTranslated,langTotal),isComplete:langTotal>0&&langUntranslated===0};
+      });
+      const overallTranslated=languages.reduce((sum,lang)=>sum+lang.translated,0);
+      const overallUntranslated=languages.reduce((sum,lang)=>sum+lang.untranslated,0);
+      const overallTotal=languages.reduce((sum,lang)=>sum+lang.totalEntries,0);
+      const overall={code:'all',name:'整体',totalEntries:overallTotal,translated:overallTranslated,untranslated:overallUntranslated,percent:formatPercent(overallTranslated,overallTotal),isComplete:overallTotal>0&&overallUntranslated===0};
+      return {
+        bindingId:profile.bindingId,
+        isSynced,
+        syncStateCode:state,
+        syncStateLabel:profile.stateLabel,
+        workingTreeDirty:Boolean(profile.commitState?.workingTreeDirty),
+        snapshotCommit,
+        snapshotCheckedAt,
+        totalEntries,
+        overall,
+        languages,
+        sources
+      };
+    }
+
+    /** 根据搜索关键词、类型与异常/未完成条件过滤并排序 Git 词条来源列表。
+     * @param {Array<Object<string,any>>} sources Git 词条来源明细列表。
+     * @param {Object<string,any>} filterState 过滤条件。
+     * @returns {Array<Object<string,any>>} 过滤并按异常/未完成优先排序后的来源列表。
+     */
+    function filterAndSortGitSources(sources,filterState) {
+      const query=(filterState.query||'').trim().toLocaleLowerCase();
+      const linkType=filterState.linkType||'all';
+      const incompleteOnly=Boolean(filterState.incompleteOnly);
+      const getMetric=(source)=>{
+        if(source.isEmpty)return {percent:-1,missingFiles:detailLanguages.length,untranslated:0,incomplete:true};
+        const percent=source.totalAllLangs?source.translatedSum*100/source.totalAllLangs:0;
+        const missingFiles=source.missingLanguages.length;
+        return {percent,missingFiles,untranslated:source.untranslatedSum,incomplete:source.untranslatedSum>0||missingFiles>0};
+      };
+      return sources.filter((source)=>{
+        if(linkType!=='all'&&source.link!==linkType)return false;
+        if(query&&!source.title.toLocaleLowerCase().includes(query)&&!source.typeLabel.toLocaleLowerCase().includes(query)&&!source.link.toLocaleLowerCase().includes(query))return false;
+        if(incompleteOnly&&!getMetric(source).incomplete)return false;
+        return true;
+      }).slice().sort((left,right)=>{
+        if(left.isEmpty!==right.isEmpty)return left.isEmpty?-1:1;
+        const leftMetric=getMetric(left);
+        const rightMetric=getMetric(right);
+        if(leftMetric.percent!==rightMetric.percent)return leftMetric.percent-rightMetric.percent;
+        if(leftMetric.missingFiles!==rightMetric.missingFiles)return rightMetric.missingFiles-leftMetric.missingFiles;
+        if(leftMetric.untranslated!==rightMetric.untranslated)return rightMetric.untranslated-leftMetric.untranslated;
+        return left.title.localeCompare(right.title,'en');
+      });
     }
 
     /** 从本地用户目录填充演示身份、部门和成员选择项。
@@ -2339,6 +2628,7 @@
       row.dataset.lastSyncAt=String(checkedAt.getTime());
       row.dataset.refreshSummary=`分支 ${row.dataset.branch} 最新提交 ${latest}；本地 HEAD ${local}；同步基线 ${baseline}；${comparison.relationLabel}；${trigger}刷新于 ${formatBindingRefreshTime(checkedAt)}`;
       renderBindingRow(row);
+      if(typeof refreshOpenDetailDrawer==='function')refreshOpenDetailDrawer(row);
       return comparison;
     }
 
@@ -2570,8 +2860,15 @@
         renderQueue();
         document.querySelectorAll('#bindingTable tbody tr').forEach(renderBindingRow);
         if(activeDetailRow?.isConnected){
-          if(!hasPermission(event.target.value,'read',activeDetailRow.dataset.bindingId))closeDetailDrawer();
-          else renderBindingPermissions(getBindingProfile(activeDetailRow));
+          if(!hasPermission(event.target.value,'read',activeDetailRow.dataset.bindingId)){
+            closeDetailDrawer();
+          }else{
+            renderBindingPermissions(getBindingProfile(activeDetailRow));
+          }
+        }
+        const gitSourceDialog=document.getElementById('gitSourceDetailDialog');
+        if(gitSourceDialog?.open&&activeGitSourceDetail&&!hasPermission(event.target.value,'read',activeGitSourceDetail.bindingId)){
+          closeGitSourceDetailModal();
         }
         const conflictDialog=document.getElementById('conflictDialog');
         if(conflictDialog.open&&!hasPermission(event.target.value,'conflict',currentBindingId))conflictDialog.close();
@@ -2678,6 +2975,9 @@
         permissionRecord,
         commitState,
         lastCommit:latestCommit,
+        lastSyncAt:Number(row.dataset.lastSyncAt||0),
+        state:task?.state||row.dataset.state||'',
+        stableState:row.dataset.stableState||row.dataset.state||'',
         stateLabel:stateLabels[task?.state||row.dataset.state]||'状态未知',
         branchLock:branchLock?(task?'已锁定 · '+task.id.toUpperCase():'已锁定 · 相同仓库分支存在活动流水线'):'未锁定'
       };
@@ -2834,6 +3134,290 @@
       document.getElementById('commitRelation').innerHTML='<strong>'+escapeHtml(relation.relationLabel)+'</strong><span>本地领先 '+relation.localAheadCount+' 个提交</span><span>远端领先 '+relation.remoteAheadCount+' 个提交</span>'+(relation.workingTreeDirty?'<span class="working-tree-note">工作区有未提交修改</span>':'');
     }
 
+    /** 渲染 Git 翻译状态顶部的快照基准与同步差异提示栏。
+     * @param {Object<string,any>} gitStatistics Git 远端统计对象。
+     * @returns {string} 快照基准栏 HTML。
+     */
+    function renderGitStatusBanner(gitStatistics) {
+      const commitId=gitStatistics.snapshotCommit?.id||'—';
+      const commitDate=gitStatistics.snapshotCheckedAt||gitStatistics.snapshotCommit?.date||'—';
+      if(gitStatistics.isSynced){
+        return '<strong>✓ 快照基准</strong><span>远端 HEAD <code class="git-status-commit">'+escapeHtml(commitId)+'</code>（'+escapeHtml(commitDate)+'）</span><span>当前处于「已同步」，Git 翻译状态与数据库翻译状态保持一致。</span>';
+      }
+      const dirtyNote=gitStatistics.workingTreeDirty?'，工作区有未提交修改':'';
+      return '<strong>! 快照基准</strong><span>远端 HEAD <code class="git-status-commit">'+escapeHtml(commitId)+'</code>（'+escapeHtml(commitDate)+'）</span><span>当前处于「'+escapeHtml(gitStatistics.syncStateLabel)+'」'+dirtyNote+'，以下统计仅反映远端 Git 分支本身，与数据库存在差异。</span>';
+    }
+
+    /** 渲染单个 Git 语种（或整体）只读翻译完整度汇总行。
+     * @param {Object<string,any>} item 整体或单语种统计项。
+     * @returns {string} 语种汇总行 HTML。
+     */
+    function renderGitLanguageRow(item) {
+      const empty=item.totalEntries===0;
+      const barClass=empty?' is-empty':item.isComplete?' is-complete':'';
+      const badgeClass=empty?'empty':item.isComplete?'complete':'incomplete';
+      const badgeText=empty?'异常 · 0 词条':item.isComplete?'✓ 全部完成':'缺 '+item.untranslated+' 条';
+      return '<div class="git-language-row"><div class="git-language-item"><span class="git-language-name"><span>'+escapeHtml(item.name)+'</span></span><span class="git-mini-bar'+barClass+'" aria-hidden="true"><span style="width:'+Math.min(100,Number(item.percent)||0)+'%"></span></span><span class="git-language-counts">'+item.translated+' / '+item.totalEntries+'</span><span class="git-language-percent">'+escapeHtml(item.percent)+'%</span><span class="git-badge '+badgeClass+'">'+escapeHtml(badgeText)+'</span></div></div>';
+    }
+
+    /** 渲染 Git 词条来源表格中单个百分比单元格；缺失语言文件时显示“-”。
+     * @param {Object<string,any>} langMetric 来源在指定语种的统计对象。
+     * @returns {string} 带完成状态或缺失标记的单元格 HTML。
+     */
+    function renderGitSourceCell(langMetric) {
+      if(!langMetric.hasFile)return '<td class="is-num git-cell-na" title="Git 中无该语种语言文件">-</td>';
+      if(langMetric.percent===null)return '<td class="is-num git-cell-zero">—</td>';
+      const toneClass=langMetric.untranslated>0?'git-cell-warn':'git-cell-complete';
+      const suffix=langMetric.untranslated>0?' !':'';
+      return '<td class="is-num '+toneClass+'" title="'+(langMetric.untranslated>0?'缺 '+langMetric.untranslated+' 条':'全部完成')+'">'+escapeHtml(langMetric.percent)+'%'+suffix+'</td>';
+    }
+
+    /** 渲染 Git 词条来源表格主体 HTML，包含缺失语言文件标记与操作列“详情”。
+     * @param {Array<Object<string,any>>} sources 过滤排序后的词条来源列表。
+     * @returns {string} 完整的来源表格或空态提示 HTML。
+     */
+    function renderGitSourceTableRows(sources) {
+      if(!sources.length){
+        return '<div class="git-source-empty">当前筛选条件下没有匹配的 Git 词条来源</div>';
+      }
+      const headerLangCols=detailLanguages.map((lang)=>'<th class="is-num" title="'+escapeHtml(lang.name)+'">'+escapeHtml(lang.name.slice(0,1))+'</th>').join('');
+      const bodyRows=sources.map((source)=>{
+        const rowClass=source.isEmpty?'is-empty-source':source.untranslatedSum>0||source.missingLanguages.length?'is-incomplete-source':'';
+        const countText=source.isEmpty?'0 !':String(source.entryCount);
+        const overallCell=source.isEmpty
+          ? '<td class="is-num git-cell-zero">异常 0 词条</td>'
+          : renderGitSourceCell({hasFile:true,percent:source.overallPercent,untranslated:source.untranslatedSum});
+        const langCells=detailLanguages.map((lang)=>renderGitSourceCell(source.languages[lang.code])).join('');
+        const actionCell='<td class="is-actions"><button class="button small git-source-detail-btn" type="button" data-action="open-git-source-detail" data-source-title="'+escapeHtml(source.title)+'">详情</button></td>';
+        return '<tr class="'+rowClass+'"><td><span class="git-source-title">'+escapeHtml(source.title)+'</span></td><td><span class="git-source-type">'+escapeHtml(source.typeLabel)+'</span></td><td class="is-num'+(source.isEmpty?' git-cell-zero':'')+'">'+escapeHtml(countText)+'</td>'+overallCell+langCells+actionCell+'</tr>';
+      }).join('');
+      return '<table class="git-source-table"><thead><tr><th>词条来源</th><th>类型</th><th class="is-num">词条数</th><th class="is-num">整体</th>'+headerLangCols+'<th class="is-actions">操作</th></tr></thead><tbody>'+bodyRows+'</tbody></table>';
+    }
+
+    /** 同步 Git 词条来源筛选控件值。
+     * @returns {void} 将内存筛选状态反映到界面控件。
+     */
+    function syncGitSourceFilterControls() {
+      const searchInput=document.getElementById('gitSourceSearch');
+      const typeSelect=document.getElementById('gitSourceTypeFilter');
+      const incompleteCheckbox=document.getElementById('gitSourceIncompleteOnly');
+      if(searchInput&&searchInput.value!==gitStatusFilterState.query)searchInput.value=gitStatusFilterState.query;
+      if(typeSelect&&typeSelect.value!==gitStatusFilterState.linkType)typeSelect.value=gitStatusFilterState.linkType;
+      if(incompleteCheckbox&&incompleteCheckbox.checked!==gitStatusFilterState.incompleteOnly)incompleteCheckbox.checked=gitStatusFilterState.incompleteOnly;
+    }
+
+    /** 仅重绘 Git 词条来源列表及摘要计数，保留搜索框输入焦点。
+     * @param {Object<string,any>} gitStatistics 当前 Git 远端统计对象。
+     * @returns {void} 更新词条来源摘要与表格内容。
+     */
+    function renderGitSourceSection(gitStatistics) {
+      if(!gitStatistics)return;
+      const filtered=filterAndSortGitSources(gitStatistics.sources,gitStatusFilterState);
+      const anomalyCount=gitStatistics.sources.filter((source)=>source.isEmpty||source.untranslatedSum>0||source.missingLanguages.length>0).length;
+      const summaryEl=document.getElementById('gitSourceSummary');
+      if(summaryEl){
+        const filterPart=filtered.length===gitStatistics.sources.length?'':' · 当前显示 '+filtered.length+' 个';
+        summaryEl.textContent='共 '+gitStatistics.sources.length+' 个来源 · 异常/未完成 '+anomalyCount+' 个'+filterPart;
+      }
+      syncGitSourceFilterControls();
+      const wrap=document.getElementById('gitSourceTableWrap');
+      if(wrap)wrap.innerHTML=renderGitSourceTableRows(filtered);
+    }
+
+    /** 渲染详情抽屉「Git 翻译状态」页签的全部内容。
+     * @param {Object<string,any>} profile 当前绑定详情。
+     * @param {Object<string,any>} gitStatistics Git 远端统计对象。
+     * @returns {void} 更新基准栏、语种完整度与词条来源列表。
+     */
+    function renderGitTranslationStatus(profile,gitStatistics) {
+      activeGitStatistics=gitStatistics;
+      const banner=document.getElementById('gitStatusBanner');
+      if(banner){
+        banner.className='git-status-banner '+(gitStatistics.isSynced?'is-synced':'is-diverged');
+        banner.innerHTML=renderGitStatusBanner(gitStatistics);
+      }
+      const languageStatsEl=document.getElementById('gitLanguageStats');
+      if(languageStatsEl){
+        languageStatsEl.innerHTML=[gitStatistics.overall,...gitStatistics.languages].map(renderGitLanguageRow).join('');
+      }
+      renderGitSourceSection(gitStatistics);
+    }
+
+    /** 为指定 Git 词条来源生成与各语种翻译统计严格一致的词条列表。
+     * @param {Object<string,any>} source 词条来源统计对象。
+     * @param {Object<string,any>} gitStatistics 所属绑定的 Git 统计对象。
+     * @returns {Array<Object<string,any>>} 含编号、原文、各语种译文状态与是否未翻译标记的词条数组。
+     */
+    function buildGitSourceEntries(source,gitStatistics) {
+      if(!source||source.entryCount<=0)return [];
+      const termTemplates=['参数配置','状态提示','告警确认','阈值设置','连接超时','历史查询','权限校验','设备诊断','曲线导出','日志归档'];
+      const sourceSeed=Array.from(source.title).reduce((sum,char)=>sum+char.charCodeAt(0),0);
+      const entries=[];
+      for(let index=0;index<source.entryCount;index++){
+        const label=termTemplates[(index+sourceSeed)%termTemplates.length];
+        entries.push({
+          index:index+1,
+          term:`${source.title} · ${label} #${String(index+1).padStart(2,'0')}`,
+          translations:{},
+          missingCount:0,
+          hasUntranslated:false
+        });
+      }
+      detailLanguages.forEach((lang,langIndex)=>{
+        const metric=source.languages[lang.code];
+        if(!metric||!metric.hasFile){
+          entries.forEach((entry)=>{entry.translations[lang.code]={hasFile:false,translated:false,text:'-'};});
+          return;
+        }
+        const untranslatedIndices=new Set();
+        const offset=(sourceSeed+langIndex*3)%source.entryCount;
+        for(let step=0;step<metric.untranslated;step++){
+          untranslatedIndices.add((offset+step)%source.entryCount);
+        }
+        entries.forEach((entry,entryIndex)=>{
+          const isUntranslated=untranslatedIndices.has(entryIndex);
+          entry.translations[lang.code]={
+            hasFile:true,
+            translated:!isUntranslated,
+            text:isUntranslated?'':`${lang.translation} · ${source.title}#${entry.index}`
+          };
+          if(isUntranslated){
+            entry.missingCount+=1;
+            entry.hasUntranslated=true;
+          }
+        });
+      });
+      return entries;
+    }
+
+    /** 根据关键词和“仅看未翻译”条件过滤来源文件内的词条列表。
+     * @param {Array<Object<string,any>>} entries 词条来源内的词条列表。
+     * @param {Object<string,any>} filterState 过滤条件。
+     * @returns {Array<Object<string,any>>} 过滤后的词条数组。
+     */
+    function filterGitSourceEntries(entries,filterState) {
+      const query=(filterState.query||'').trim().toLocaleLowerCase();
+      const untranslatedOnly=Boolean(filterState.untranslatedOnly);
+      return entries.filter((entry)=>{
+        if(untranslatedOnly&&!entry.hasUntranslated)return false;
+        if(!query)return true;
+        if(entry.term.toLocaleLowerCase().includes(query))return true;
+        return detailLanguages.some((lang)=>{
+          const cell=entry.translations[lang.code];
+          return cell?.hasFile&&cell.translated&&cell.text.toLocaleLowerCase().includes(query);
+        });
+      });
+    }
+
+    /** 渲染 60% × 60% 词条来源详情模态框中的列表与统计摘要。
+     * @returns {void} 更新词条汇总计数与表格内容。
+     */
+    function renderGitSourceDetailModal() {
+      if(!activeGitSourceDetail)return;
+      const {source,entries}=activeGitSourceDetail;
+      const filtered=filterGitSourceEntries(entries,gitEntryFilterState);
+      const untranslatedTotal=entries.filter((entry)=>entry.hasUntranslated).length;
+      const summaryEl=document.getElementById('gitEntrySummary');
+      if(summaryEl){
+        summaryEl.textContent=source.isEmpty
+          ? '0 条词条（异常）'
+          : `共 ${entries.length} 条词条 · 未翻完 ${untranslatedTotal} 条 · 当前显示 ${filtered.length} 条`;
+      }
+      const searchInput=document.getElementById('gitEntrySearch');
+      const onlyCheckbox=document.getElementById('gitEntryUntranslatedOnly');
+      if(searchInput&&searchInput.value!==gitEntryFilterState.query)searchInput.value=gitEntryFilterState.query;
+      if(onlyCheckbox&&onlyCheckbox.checked!==gitEntryFilterState.untranslatedOnly)onlyCheckbox.checked=gitEntryFilterState.untranslatedOnly;
+      const wrap=document.getElementById('gitEntryTableWrap');
+      if(!wrap)return;
+      if(source.isEmpty){
+        wrap.innerHTML='<div class="git-source-empty">该词条来源当前在 Git 远端分支中为 0 词条，请检查是否漏抽或配置异常</div>';
+        return;
+      }
+      if(!filtered.length){
+        wrap.innerHTML='<div class="git-source-empty">当前筛选条件下没有匹配的词条</div>';
+        return;
+      }
+      const langHeaders=detailLanguages.map((lang)=>'<th>'+escapeHtml(lang.name)+'</th>').join('');
+      const bodyRows=filtered.map((entry)=>{
+        const statusHtml=entry.hasUntranslated
+          ? '<span class="git-badge incomplete">缺 '+entry.missingCount+' 语种</span>'
+          : '<span class="git-badge complete">已全部翻译</span>';
+        const langCells=detailLanguages.map((lang)=>{
+          const cell=entry.translations[lang.code];
+          if(!cell.hasFile)return '<td class="git-entry-na" title="无该语种语言文件">-</td>';
+          if(!cell.translated)return '<td class="git-entry-missing">未翻译</td>';
+          return '<td>'+escapeHtml(cell.text)+'</td>';
+        }).join('');
+        return '<tr><td class="is-index">'+entry.index+'</td><td><span class="git-entry-term">'+escapeHtml(entry.term)+'</span></td><td class="is-status">'+statusHtml+'</td>'+langCells+'</tr>';
+      }).join('');
+      wrap.innerHTML='<table class="git-entry-table"><thead><tr><th class="is-index">#</th><th>词条</th><th>翻译状态</th>'+langHeaders+'</tr></thead><tbody>'+bodyRows+'</tbody></table>';
+    }
+
+    /** 打开指定 Git 词条来源的 60% × 60% 文件词条详情模态框。
+     * @param {string} sourceTitle 词条来源模块名。
+     * @returns {void} 加载来源内词条并打开模态框。
+     */
+    function openGitSourceDetailModal(sourceTitle) {
+      if(!activeGitStatistics)return;
+      const source=activeGitStatistics.sources.find((item)=>item.title===sourceTitle);
+      if(!source)return;
+      gitEntryFilterState.query='';
+      gitEntryFilterState.untranslatedOnly=false;
+      const entries=buildGitSourceEntries(source,activeGitStatistics);
+      activeGitSourceDetail={bindingId:activeGitStatistics.bindingId,sourceTitle:source.title,source,entries};
+      const dialog=document.getElementById('gitSourceDetailDialog');
+      const titleEl=document.getElementById('gitSourceDetailTitle');
+      const subtitleEl=document.getElementById('gitSourceDetailSubtitle');
+      if(titleEl)titleEl.textContent=`${source.title} · 词条翻译状态`;
+      if(subtitleEl){
+        const missingNames=detailLanguages.filter((lang)=>source.missingLanguages.includes(lang.code)).map((lang)=>lang.name);
+        const missingNote=source.isEmpty?'异常 · 0 词条':missingNames.length?`缺失语言文件：${missingNames.join('、')}`:'全部语种语言文件齐全';
+        const percentText=source.overallPercent===null?'—':`${source.overallPercent}%`;
+        const commitId=activeGitStatistics.snapshotCommit?.id||'—';
+        subtitleEl.textContent=`类型：${source.typeLabel} · 词条数：${source.entryCount} · 整体完成度：${percentText} · 远端 HEAD：${commitId} · ${missingNote}`;
+      }
+      renderGitSourceDetailModal();
+      if(dialog&&!dialog.open){
+        if(typeof dialog.showModal==='function')dialog.showModal();
+        else dialog.setAttribute('open','');
+      }
+    }
+
+    /** 关闭 Git 词条来源详情模态框并清空激活状态。
+     * @returns {void} 隐藏模态框。
+     */
+    function closeGitSourceDetailModal() {
+      const dialog=document.getElementById('gitSourceDetailDialog');
+      if(dialog?.open){
+        if(typeof dialog.close==='function')dialog.close();
+        else dialog.removeAttribute('open');
+      }
+      activeGitSourceDetail=null;
+    }
+
+    /** 当详情抽屉正展示指定绑定行时同步重绘全部详情页签及已打开的来源详情弹窗。
+     * @param {HTMLTableRowElement} row 当前发生状态或提交变化的绑定行。
+     * @returns {void} 同步更新副标题、数据库统计、Git 统计、绑定关系、权限与弹窗。
+     */
+    function refreshOpenDetailDrawer(row) {
+      if(typeof activeDetailRow==='undefined'||activeDetailRow!==row||document.getElementById('detailDrawer').hidden)return;
+      const profile=getBindingProfile(row);
+      const statistics=buildBindingStatistics(profile);
+      const gitStatistics=buildGitBindingStatistics(profile,statistics);
+      document.getElementById('detailDrawerTitle').textContent=profile.breadcrumb;
+      document.getElementById('detailDrawerSubtitle').innerHTML=
+        '<span>'+escapeHtml(profile.branch)+'</span><span>'+escapeHtml(profile.stateLabel)+'</span>';
+      renderDetailOverview(profile,statistics);
+      document.getElementById('languageStats').innerHTML=renderLanguageRows(statistics.languages);
+      renderGitTranslationStatus(profile,gitStatistics);
+      renderBindingDetails(profile);
+      renderBindingPermissions(profile);
+      const dialog=document.getElementById('gitSourceDetailDialog');
+      if(dialog?.open&&activeGitSourceDetail?.bindingId===profile.bindingId){
+        openGitSourceDetailModal(activeGitSourceDetail.sourceTitle);
+      }
+    }
+
     /** 根据选中行打开详情抽屉，并加载只读演示数据。
      * @param {HTMLTableRowElement} row 被点击的绑定行。
      * @returns {void} 展示默认的数据库翻译状态 Tab。
@@ -2844,13 +3428,19 @@
         return;
       }
       activeDetailRow=row;
+      gitStatusFilterState.query='';
+      gitStatusFilterState.linkType='all';
+      gitStatusFilterState.incompleteOnly=false;
+      closeGitSourceDetailModal();
       const profile=getBindingProfile(row);
       const statistics=buildBindingStatistics(profile);
+      const gitStatistics=buildGitBindingStatistics(profile,statistics);
       document.getElementById('detailDrawerTitle').textContent=profile.breadcrumb;
       document.getElementById('detailDrawerSubtitle').innerHTML=
         '<span>'+escapeHtml(profile.branch)+'</span><span>'+escapeHtml(profile.stateLabel)+'</span>';
       renderDetailOverview(profile,statistics);
       document.getElementById('languageStats').innerHTML=renderLanguageRows(statistics.languages);
+      renderGitTranslationStatus(profile,gitStatistics);
       renderBindingDetails(profile);
       renderBindingPermissions(profile);
       selectDetailTab('status');
@@ -2866,20 +3456,22 @@
      * @returns {void} 隐藏抽屉与遮罩。
      */
     function closeDetailDrawer() {
+      closeGitSourceDetailModal();
       document.getElementById('detailDrawer').hidden=true;
       document.getElementById('detailResizer').hidden=true;
       document.getElementById('syncLayout').classList.remove('detail-open');
       if(activeDetailRow?.isConnected)activeDetailRow.focus();
       activeDetailRow=null;
+      activeGitStatistics=null;
     }
 
-    /** 切换详情抽屉的状态、绑定或权限 Tab。
-     * @param {string} tabName status、binding 或 permissions。
+    /** 切换详情抽屉的数据库状态、Git 翻译状态、绑定或权限 Tab。
+     * @param {string} tabName status、git-status、binding 或 permissions。
      * @returns {void} 更新 Tab 与面板可见状态。
      */
     function selectDetailTab(tabName) {
-      const tabs={status:'detailStatusTab',binding:'detailBindingTab',permissions:'detailPermissionTab'};
-      const panels={status:'detailStatusPanel',binding:'detailBindingPanel',permissions:'detailPermissionPanel'};
+      const tabs={status:'detailStatusTab','git-status':'detailGitStatusTab',binding:'detailBindingTab',permissions:'detailPermissionTab'};
+      const panels={status:'detailStatusPanel','git-status':'detailGitStatusPanel',binding:'detailBindingPanel',permissions:'detailPermissionPanel'};
       const selected=tabs[tabName]?tabName:'status';
       Object.entries(tabs).forEach(([key,id])=>{
         const isSelected=key===selected;
@@ -2889,12 +3481,24 @@
       });
     }
 
-    /** 在非模态详情面板内响应 Escape 关闭。
+    /** 在非模态详情面板内响应 Escape 关闭与页签左右方向键切换。
      * @param {KeyboardEvent} event 抽屉中的键盘事件。
-     * @returns {void} Escape 时关闭详情面板。
+     * @returns {void} Escape 关闭抽屉，方向键切换页签。
      */
     function handleDetailDrawerKeydown(event) {
-      if(event.key==='Escape'&&!document.querySelector('dialog[open]')&&!document.getElementById('detailDrawer').hidden){event.preventDefault();closeDetailDrawer();}
+      const drawer=document.getElementById('detailDrawer');
+      if(document.querySelector('dialog[open]')||drawer.hidden)return;
+      if(event.key==='Escape'){event.preventDefault();closeDetailDrawer();return;}
+      const tab=event.target.closest?.('.detail-tab[data-tab]');
+      if(tab&&(event.key==='ArrowLeft'||event.key==='ArrowRight')){
+        event.preventDefault();
+        const order=['status','git-status','binding','permissions'];
+        const currentIndex=order.indexOf(tab.dataset.tab);
+        const delta=event.key==='ArrowRight'?1:-1;
+        const nextTab=order[(currentIndex+delta+order.length)%order.length];
+        selectDetailTab(nextTab);
+        document.querySelector('.detail-tab[data-tab="'+nextTab+'"]')?.focus();
+      }
     }
 
     /** 读取详情面板可调整高度范围。
@@ -5533,7 +6137,8 @@
       renderQueue();
       refreshOpenBindingHistory(task.bindingId);
       if(typeof activeDetailRow!=='undefined'&&activeDetailRow===row&&!document.getElementById('detailDrawer').hidden){
-        renderBindingDetails(getBindingProfile(row));
+        if(typeof refreshOpenDetailDrawer==='function')refreshOpenDetailDrawer(row);
+        else renderBindingDetails(getBindingProfile(row));
       }
       if(currentBindingId===task.bindingId&&document.getElementById('conflictDialog').open){
         if(!keepConflictEditor)document.getElementById('conflictDialog').close();
@@ -6126,6 +6731,8 @@ function abortConflictMerge(message) {
       }
       if(action==='close-detail-drawer')closeDetailDrawer();
       if(action==='select-detail-tab')selectDetailTab(control.dataset.tab);
+      if(action==='open-git-source-detail')openGitSourceDetailModal(control.dataset.sourceTitle);
+      if(action==='close-git-source-detail')closeGitSourceDetailModal();
       if(action==='add-permission')addPermissionGrant();
       if(action==='remove-permission')removePermissionGrant(control);
       if(action==='save-permissions')saveBindingPermissions();
@@ -6410,6 +7017,26 @@ function abortConflictMerge(message) {
     }
     window.addEventListener('resize',handleWindowResize);
     document.addEventListener('change',handleDocumentChange);
+    document.getElementById('gitSourceSearch').addEventListener('input',(event)=>{
+      gitStatusFilterState.query=event.currentTarget.value;
+      renderGitSourceSection(activeGitStatistics);
+    });
+    document.getElementById('gitSourceTypeFilter').addEventListener('change',(event)=>{
+      gitStatusFilterState.linkType=event.currentTarget.value;
+      renderGitSourceSection(activeGitStatistics);
+    });
+    document.getElementById('gitSourceIncompleteOnly').addEventListener('change',(event)=>{
+      gitStatusFilterState.incompleteOnly=event.currentTarget.checked;
+      renderGitSourceSection(activeGitStatistics);
+    });
+    document.getElementById('gitEntrySearch').addEventListener('input',(event)=>{
+      gitEntryFilterState.query=event.currentTarget.value;
+      renderGitSourceDetailModal();
+    });
+    document.getElementById('gitEntryUntranslatedOnly').addEventListener('change',(event)=>{
+      gitEntryFilterState.untranslatedOnly=event.currentTarget.checked;
+      renderGitSourceDetailModal();
+    });
     document.getElementById('bindingSearch').addEventListener('input',(event)=>{const query=event.target.value.trim().toLocaleLowerCase();document.querySelectorAll('#bindingTable tbody tr').forEach((row)=>{row.hidden=Boolean(query&&!row.textContent.toLocaleLowerCase().includes(query));});});
     document.getElementById('embeddedTerminalForm').addEventListener('submit',submitTerminal);
     document.getElementById('bindingForm').addEventListener('submit',createBinding);
