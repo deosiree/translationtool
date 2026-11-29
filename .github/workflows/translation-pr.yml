@@ -65,11 +65,14 @@ jobs:
               cat "$log_file"
               exit 1
             fi
-            if curl --fail --silent --max-time 2 http://127.0.0.1:18080/ >/dev/null; then
+            # Vue CLI serves the dev server even when webpack compilation fails.
+            # Its serve command only prints this marker after a successful compile.
+            if grep -Fq 'App running at:' "$log_file" \
+              && curl --fail --silent --max-time 1 http://127.0.0.1:18080/ >/dev/null; then
               echo "Development server returned a successful response."
               exit 0
             fi
-            sleep 2
+            sleep 1
           done
 
           cat "$log_file"
