@@ -34,9 +34,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Install Electron runtime
-        run: node node_modules/electron/install.js
-
       - name: Check imports
         run: pnpm run review
 
@@ -45,8 +42,11 @@ jobs:
         env:
           NODE_OPTIONS: --no-experimental-webstorage
 
+      # Web checks resolve Electron's path without launching it; Docker installs the real runtime.
       - name: Build frontend
         run: pnpm run build
+        env:
+          ELECTRON_OVERRIDE_DIST_PATH: ${{ runner.temp }}
 
       - name: Smoke test development server
         run: |
@@ -75,6 +75,8 @@ jobs:
           cat "$log_file"
           echo "Development server did not become ready within 120 seconds." >&2
           exit 1
+        env:
+          ELECTRON_OVERRIDE_DIST_PATH: ${{ runner.temp }}
 
       - name: Build frontend Docker image
         working-directory: .
