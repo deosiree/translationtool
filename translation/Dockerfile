@@ -7,8 +7,8 @@ ARG ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
 ENV npm_config_registry=${NPM_REGISTRY} \
     ELECTRON_MIRROR=${ELECTRON_MIRROR}
 
-COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && pnpm install --frozen-lockfile --ignore-scripts
 RUN node node_modules/electron/install.js
 
 COPY . .
@@ -16,7 +16,7 @@ COPY . .
 ARG TRANSLATION_API_URL=http://127.0.0.1:18001/
 RUN TRANSLATION_API_URL="$TRANSLATION_API_URL" node -e 'const fs = require("node:fs"); const file = "public/config/index.js"; const source = fs.readFileSync(file, "utf8"); const pattern = /^\s*serverURL:\s*"[^"]+"/m; if (!pattern.test(source)) throw new Error("Could not locate the frontend serverURL setting."); fs.writeFileSync(file, source.replace(pattern, "  serverURL: " + JSON.stringify(process.env.TRANSLATION_API_URL)));'
 
-RUN npm run build
+RUN pnpm run build
 
 FROM nginx:alpine
 

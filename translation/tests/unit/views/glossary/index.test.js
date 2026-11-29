@@ -531,6 +531,7 @@ describe('Glossary - 浏览省略与编辑文本域', () => {
   it('查询失败也等到两帧视图稳定后再关闭 loading', async () => {
     wrapper = mountWithTableStub()
     await flushPromises()
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     vi.clearAllMocks()
     const frames = []
     vi.stubGlobal('requestAnimationFrame', (callback) => {

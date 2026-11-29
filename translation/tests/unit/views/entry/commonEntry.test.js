@@ -195,11 +195,20 @@ describe('CommonEntry - 浏览省略与编辑文本域', () => {
     vi.clearAllMocks()
   })
 
-  it('列应锁定 ellipsis.showTitle 且表格带 table-cell-overflow', async () => {
+  it('表格应用溢出样式并通过自定义 Tooltip 展示词条', async () => {
     wrapper = mountWithTableStub()
     await nextTick()
-    expect(wrapper.vm.columns.every((col) => col.ellipsis?.showTitle === false)).toBe(true)
+    wrapper.vm.dataSource = [
+      { id: 'c-1', index: 0, entry: '词条', translate: 'translation', type: '英文' },
+    ]
+    await nextTick()
+
     expect(wrapper.find('.table-stub').classes()).toContain('table-cell-overflow')
+    const entryTooltip = wrapper
+      .find('[data-col="entry"]')
+      .findComponent({ name: 'CellOverflowTooltip' })
+    expect(entryTooltip.exists()).toBe(true)
+    expect(entryTooltip.props('content')).toBe('词条')
   })
 
   it('编辑态 translate/remark 为 TextArea，unique 为 Input', async () => {

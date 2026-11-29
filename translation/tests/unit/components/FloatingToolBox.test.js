@@ -2,7 +2,7 @@
  * FloatingToolBox 组件测试
  * 
  * 注意：运行此测试需要安装 @vitejs/plugin-vue
- * 安装命令：npm install -D @vitejs/plugin-vue
+ * 安装命令：pnpm add -D @vitejs/plugin-vue
  * 并在 vitest.config.js 中添加插件配置：
  * import vue from '@vitejs/plugin-vue'
  * plugins: [vue()]
