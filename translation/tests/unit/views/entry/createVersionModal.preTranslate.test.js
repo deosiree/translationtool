@@ -43,6 +43,7 @@ import { createUserStoreMock } from '../../testUtils/userStoreMock'
 import { resetLoading } from '@/composables/useLoading'
 import CreateVersionModal from '@/views/entry/createVersionModal/index.vue'
 import BatchEditModal from '@/views/entry/createVersionModal/BatchEditModal.vue'
+import TableViewport from '@/components/table/TableViewport/TableViewport.vue'
 import CellOverflowTooltip from '@/components/table/CellOverflowTooltip/CellOverflowTooltip.vue'
 import EntryStateBadge from '@/components/stateBadge/entryStateBadge.vue'
 import TransStateBadge from '@/components/stateBadge/transStateBadge.vue'
@@ -328,7 +329,7 @@ describe('CreateVersionModal - 已选词条（无行编辑）', () => {
     expect(wrapper.vm.batchEditOpen).toBe(false)
   })
 
-  it('已选词条表格业务列按 200px 锁定，序号与操作列保持既有宽度', async () => {
+  it('已选词条表格业务列按默认 220px 锁定，序号与操作列保持既有宽度', async () => {
     wrapper = mountShell([{ id: 'e1', entry: '断路器', english: 'circuit breaker' }])
     await wrapper.setProps({ visible: false })
     await wrapper.setProps({ visible: true })
@@ -337,14 +338,17 @@ describe('CreateVersionModal - 已选词条（无行编辑）', () => {
     const entryCol = wrapper.vm.columns.find((col) => col.dataIndex === 'entry')
     const indexCol = wrapper.vm.columns.find((col) => col.dataIndex === 'index')
     const operationCol = wrapper.vm.columns.find((col) => col.dataIndex === 'operation')
+    const renderedEntryCol = wrapper
+      .findComponent(TableViewport)
+      .vm.resolvedColumns.find((col) => col.dataIndex === 'entry')
 
-    expect(entryCol.width).toBe(200)
-    expect(entryCol.ellipsis).toEqual({ showTitle: false })
-    expect(entryCol.customCell()).toEqual({
-      style: { width: '200px', minWidth: '200px', maxWidth: '200px' },
+    expect(entryCol.width).toBe(220)
+    expect(renderedEntryCol.ellipsis).toEqual({ showTitle: false })
+    expect(renderedEntryCol.customCell()).toEqual({
+      style: { width: '220px', minWidth: '220px', maxWidth: '220px' },
     })
-    expect(indexCol.width).toBe(50)
-    expect(operationCol.width).toBe(200)
+    expect(indexCol.width).toBe(56)
+    expect(operationCol.width).toBe(96)
   })
 
   it('已选词条表格复用 table-cell-overflow 并为表头和普通正文渲染 Tooltip', async () => {
@@ -521,13 +525,13 @@ describe('BatchEditModal - 批量编辑', () => {
     expect(wrapper.vm.editableData.e1).toBeDefined()
   })
 
-  it('工具栏有 ColumnFilter（独立 colPref）、校验规则与 handleResizeColumn', () => {
+  it('批量编辑表格复用 TableViewport，工具栏保留列筛选与校验规则', () => {
     wrapper = mountBatchEdit([{ id: 'e1', entry: '断路器', english: '' }])
     const colFilter = wrapper.findComponent({ name: 'ColumnFilter' })
     expect(colFilter.exists()).toBe(true)
     expect(colFilter.props('colPrefName')).toBe('colPref-batchEditModal')
     expect(wrapper.findComponent(RulesDropdownStub).exists()).toBe(true)
-    expect(typeof wrapper.vm.handleResizeColumn).toBe('function')
+    expect(wrapper.findComponent(TableViewport).exists()).toBe(true)
     expect(typeof wrapper.vm.syncColumnsFromPref).toBe('function')
     expect(Array.isArray(wrapper.vm.columnSettingsList)).toBe(true)
   })

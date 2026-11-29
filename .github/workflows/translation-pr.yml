@@ -1,0 +1,81 @@
+name: Translation PR checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend build and Docker image
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: translation
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26.13.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: translation/package.json
+          cache: true
+          cache_dependency_path: translation/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Electron runtime
+        run: node node_modules/electron/install.js
+
+      - name: Check imports
+        run: pnpm run review
+
+      - name: Run unit tests
+        run: pnpm run test
+        env:
+          NODE_OPTIONS: --no-experimental-webstorage
+
+      - name: Build frontend
+        run: pnpm run build
+
+      - name: Smoke test development server
+        run: |
+          set -euo pipefail
+          log_file="$RUNNER_TEMP/translation-serve.log"
+          setsid pnpm run serve -- --host 127.0.0.1 --port 18080 > "$log_file" 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill -TERM -- "-$server_pid" >/dev/null 2>&1 || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 60); do
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat "$log_file"
+              exit 1
+            fi
+            if curl --fail --silent --max-time 2 http://127.0.0.1:18080/ >/dev/null; then
+              echo "Development server returned a successful response."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          cat "$log_file"
+          echo "Development server did not become ready within 120 seconds." >&2
+          exit 1
+
+      - name: Build frontend Docker image
+        working-directory: .
+        run: docker build --build-arg NPM_REGISTRY=https://registry.npmjs.org/ --build-arg ELECTRON_MIRROR=https://github.com/electron/electron/releases/download/ --tag translationui:pr --file translation/Dockerfile translation
