@@ -10,7 +10,7 @@
     "lint": "vue-cli-service lint --no-fix src prototype",
     "lint:fix": "vue-cli-service lint --no-fix src prototype",
     "lint:all": "vue-cli-service lint --no-fix",
-    "check:imports": "node scripts/check-resolved-imports.js",
+    "check:imports": "node ci/check-resolved-imports.cjs",
     "review": "pnpm run check:imports",
     "review:full": "pnpm run check:imports && pnpm run lint:fix",
     "test": "vitest run",
