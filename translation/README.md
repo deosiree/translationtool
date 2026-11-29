@@ -4,7 +4,7 @@
 
 ## nodejs version
 ```
-V16.16.0
+V26.13.1
 ```
 
 ## Project setup
