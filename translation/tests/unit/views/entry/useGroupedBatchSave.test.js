@@ -96,7 +96,7 @@ describe('批量编辑去重保存', () => {
     const { children, ...expectedChild } = child
     const expectedRows = [
       { ...expectedRepresentative, english: 'common' },
-      { ...expectedChild, english: 'common', russian: '行内已确认俄文' },
+      { ...expectedChild, english: 'common' },
     ]
     expect(request).toHaveBeenCalledExactlyOnceWith({
       url: '/entryInfo/updateEntryInfoList',
@@ -113,24 +113,21 @@ describe('批量编辑去重保存', () => {
     expect(child.english).toBe('child old')
   })
 
-  it('只保存子项的独立草稿时，不把代表行的原译文同步到子项', async () => {
+  it('仅子行有去重前的独立草稿时，不提交任何词条', async () => {
     const representative = entry('representative')
     const child = entry('child', { english: 'child old' })
     const vm = createVm([{ ...representative }])
     const childWork = { ...child }
     await openSetEdit(childWork, ['russian'], vm)
     vm.editableData.child.russian = '独立新译文'
-    mockSaveResult(['child'])
-
     const result = await save(vm, {
       childrenById: new Map([['representative', [childWork]]]),
       originalRows: [representative, child],
     })
 
-    expect(request.mock.calls[0][0].data).toEqual([{ ...child, russian: '独立新译文' }])
-    expect(result.savedRecords.map(({ id }) => id)).toEqual(['child'])
-    expect(result.remainingIds).toEqual([])
-    expect(result.childrenById.size).toBe(0)
+    expect(request).not.toHaveBeenCalled()
+    expect(result.savedRecords).toEqual([])
+    expect(result.remainingIds).toEqual(['representative', 'child'])
   })
 
   it('代表行校验失败时保留整组草稿，仅保存其他通过校验的组', async () => {
@@ -160,7 +157,7 @@ describe('批量编辑去重保存', () => {
     expect(vm.editableData.child.russian).toBe('待同步完成时提交的独立草稿')
   })
 
-  it('子项按自身原文和长度校验，逐行失败抬到顶层，重试只提交待修正的原 ID', async () => {
+  it('用成员自身的原文和长度校验变更，失败成员留在同组，重试跳过成功 ID', async () => {
     const representative = entry('representative', { entry: '断路器 %1', english: '', russian: '' })
     const short = entry('short', { entry: '断路器 %1', english: '', russian: '', maxLength: 4 })
     const placeholder = entry('placeholder', { entry: '断路器 %2', english: '', russian: '' })
@@ -179,28 +176,59 @@ describe('批量编辑去重保存', () => {
     expect(result.savedRecords.map(({ id }) => id)).toEqual(['representative'])
     expect(result.validationFailedCount).toBe(2)
     expect(result.failedCount).toBe(1)
-    expect(result.childrenById.size).toBe(0)
+    expect(result.childrenById.get('short').map(({ id }) => id)).toEqual(['placeholder', 'rejected'])
     expect(result.remaining).toEqual(vm.dataSource)
     expect(result.remainingIds).toEqual(['short', 'placeholder', 'rejected'])
-    expect(vm.dataSource.map(({ id }) => id)).toEqual(result.remainingIds)
+    expect(vm.dataSource.map(({ id }) => id)).toEqual(['short'])
     expect(vm.editableData.short.english).toBe('breaker %1')
     expect(vm.cellErrors.short.english).toContain('允许最大字符数为4')
     expect(vm.cellErrors.placeholder.english).toContain('特殊字符不一致')
-    expect(vm.editableData.rejected).toMatchObject({ english: 'breaker %1', russian: 'русский %1' })
-    expect(vm.dataSource.find(({ id }) => id === 'rejected').english).toBe('old %1')
+    expect(vm.editableData).not.toHaveProperty('rejected')
 
     vm.editableData.short.english = 'B %1'
-    vm.editableData.placeholder.english = 'breaker %2'
     await applyCell(vm, 'short', 'english')
     expect(vm.cellErrors.short).toBeUndefined()
-    mockSaveResult(['short', 'placeholder', 'rejected'])
+    mockSaveResult(['short', 'rejected'])
 
-    const retry = await save(vm, { childrenById: result.childrenById, originalRows })
+    const retry = await save(vm, {
+      childrenById: result.childrenById,
+      retryFieldsById: result.retryFieldsById,
+      originalRows,
+    })
 
-    expect(request.mock.calls[1][0].data.map(({ id }) => id)).toEqual(['short', 'placeholder', 'rejected'])
-    expect(retry.remainingCount).toBe(0)
+    expect(request.mock.calls[1][0].data).toEqual([
+      { ...short, english: 'B %1' },
+      { ...rejected, english: 'B %1' },
+    ])
+    expect(retry.remainingIds).toEqual(['placeholder'])
+    expect(vm.dataSource.map(({ id }) => id)).toEqual(['placeholder'])
+    expect(vm.editableData.placeholder.english).toBe('B %1')
+
+    vm.editableData.placeholder.english = 'breaker %2'
+    mockSaveResult(['placeholder'])
+    await save(vm, { childrenById: retry.childrenById, originalRows })
+
+    expect(request.mock.lastCall[0].data).toEqual([{ ...placeholder, english: 'breaker %2' }])
+    expect(vm.dataSource).toEqual([])
     expect(vm.editableData).toEqual({})
     expect(vm.cellErrors).toEqual({})
+  })
+
+  it('未改的旧译文不阻塞其他语种的保存', async () => {
+    const representative = entry('representative', { russian: 'ok', maxLength: 5 })
+    const child = entry('child', { russian: 'already too long', maxLength: 5 })
+    const vm = createVm([{ ...representative, english: 'new' }], ['toLong'])
+    mockSaveResult(['representative', 'child'])
+
+    const result = await save(vm, {
+      childrenById: new Map([['representative', [child]]]),
+      originalRows: [representative, child],
+    })
+
+    expect(result.savedRecords).toEqual([
+      { ...representative, english: 'new' },
+      { ...child, english: 'new' },
+    ])
   })
 
   it('请求异常保留已尝试行的草稿，原样保留未尝试的组', async () => {
@@ -220,11 +248,13 @@ describe('批量编辑去重保存', () => {
 
     expect(result.savedRecords).toEqual([])
     expect(result.failedCount).toBe(2)
-    expect(result.childrenById).toEqual(new Map([['untouched', [untouchedWork]]]))
+    expect(result.childrenById).toEqual(new Map([
+      ['representative', [child]], ['untouched', [untouchedWork]],
+    ]))
     expect(result.remainingIds).toEqual(['representative', 'child', 'untouched', 'untouched-child'])
-    expect(vm.dataSource.map(({ id }) => id)).toEqual(['representative', 'child', 'untouched'])
+    expect(vm.dataSource.map(({ id }) => id)).toEqual(['representative', 'untouched'])
     expect(vm.editableData.representative.english).toBe('new')
-    expect(vm.editableData.child.english).toBe('new')
+    expect(vm.editableData.child).toBeUndefined()
     expect(vm.reviewActive).toBe(true)
   })
 
@@ -245,6 +275,38 @@ describe('批量编辑去重保存', () => {
     expect(result.remainingIds).toEqual(['child'])
     expect(vm.editableData.child.english).toBe('new')
     expect(vm.reviewActive).toBe(true)
+  })
+
+  it('多个失败成员仍是同一组；更换代表行也保留其他失败成员的待保存字段', async () => {
+    const representative = entry('representative', { russian: '原俄文' })
+    const child = entry('child', { english: 'shared', russian: '原俄文' })
+    const secondChild = entry('second-child', { russian: '原俄文' })
+    const originalRows = [representative, child, secondChild]
+    const vm = createVm([{ ...representative, english: 'shared', russian: 'общий' }])
+    mockSaveResult(['representative'], ['child', 'second-child'])
+
+    const result = await save(vm, {
+      childrenById: new Map([['representative', [child, secondChild]]]),
+      originalRows,
+    })
+
+    expect(vm.dataSource.map(({ id }) => id)).toEqual(['child'])
+    expect(result.childrenById.get('child').map(({ id }) => id)).toEqual(['second-child'])
+    expect(result.remainingIds).toEqual(['child', 'second-child'])
+
+    vm.editableData.child.russian = 'исправлено'
+    mockSaveResult(['child', 'second-child'])
+    await save(vm, {
+      childrenById: result.childrenById,
+      retryFieldsById: result.retryFieldsById,
+      originalRows,
+    })
+
+    expect(request.mock.lastCall[0].data).toEqual([
+      { ...child, russian: 'исправлено' },
+      { ...secondChild, english: 'shared', russian: 'исправлено' },
+    ])
+    expect(vm.dataSource).toEqual([])
   })
 
   it('没有实际改动时不发请求，保留原组和成员', async () => {

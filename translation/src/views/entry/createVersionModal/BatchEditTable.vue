@@ -26,6 +26,13 @@
           @update:value="forwardCellInput($event, record, column)"
           @blur="emitRowEvent('cell-blur', record, column)"
         />
+        <span
+          v-else-if="!editableRowsById.has(record.id) && cellErrors[record.id]?.[column.dataIndex]"
+          class="batch-edit-child-error"
+          :title="`待同步译文：${cellErrors[record.id][column.dataIndex]}`"
+        >
+          <CellOverflowTooltip :content="text || '校验未通过'" />
+        </span>
         <CellOverflowTooltip v-else :content="text" />
       </template>
       <template v-else-if="column.dataIndex === 'operation'">
@@ -304,6 +311,11 @@ export default defineComponent({
 :deep(.batch-edit-child-row > td.ant-table-cell) {
   background-color: #f5f5f5;
   color: #595959;
+}
+
+.batch-edit-child-error {
+  color: #a8071a;
+  text-decoration: underline dotted;
 }
 
 :deep(.batch-edit-expand-button) {

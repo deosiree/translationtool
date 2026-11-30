@@ -8,7 +8,8 @@ import { preTranslateEntry } from "@/http/api/entryManage";
 import commonParam from "@/constants/commonParam.js";
 import { checkTranslateSide } from "@/utils/formRules.js";
 import { runSaveFlow } from "@/views/entry/composables/useSaveFlow.js";
-import { copyFlatEntry, runGroupedBatchSave } from "./useGroupedBatchSave.js";
+import { copyFlatEntry } from "./batchEditGroups.js";
+import { runGroupedBatchSave } from "./useGroupedBatchSave.js";
 import {
   clearCellError,
   getMaxLength,
@@ -242,10 +243,11 @@ export function usePreTranslateEdit() {
    * @param {Object} vm 批量编辑会话。
    * @param {Object} [grouping] 去重保存的工作表数据。
    * @param {Map|null} [grouping.childrenById] 代表行 ID 与子工作行；空 Map 仍启用去重保存。
+   * @param {Map} [grouping.retryFieldsById] 仍需同步给失败子行的字段。
    * @param {Object[]} [grouping.originalRows] 去重会话最新已持久化的完整词条列表。
    * @returns {Promise<Object>} 保存结果和工作表剩余行，去重时包含剩余分组。
    */
-  async function save(vm, { childrenById, originalRows = [] } = {}) {
+  async function save(vm, { childrenById, retryFieldsById = new Map(), originalRows = [] } = {}) {
     const grouped = childrenById != null;
     const snapshot = grouped ? originalRows : vm.preTranslateSnapshot || [];
     const options = {
@@ -255,7 +257,7 @@ export function usePreTranslateEdit() {
       allowPartialValidation: true,
     };
     const result = grouped
-      ? await runGroupedBatchSave(vm, childrenById, options)
+      ? await runGroupedBatchSave(vm, childrenById, retryFieldsById, options)
       : await runSaveFlow(vm, options);
 
     if (

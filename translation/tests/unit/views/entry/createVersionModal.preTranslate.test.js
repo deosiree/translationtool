@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 
 vi.mock('@/http/request', () => ({
@@ -38,6 +38,7 @@ vi.mock('ant-design-vue', () => ({
 }))
 
 import request from '@/http/request'
+import { Modal } from 'ant-design-vue'
 import { preTranslateEntry } from '@/http/api/entryManage'
 import { createUserStoreMock } from '../../testUtils/userStoreMock'
 import { resetLoading } from '@/composables/useLoading'
@@ -94,10 +95,10 @@ const RulesDropdownStub = {
 
 const OperationTableStub = {
   name: 'OperationTableStub',
-  props: ['columns', 'dataSource'],
+  props: ['columns', 'dataSource', 'customRow'],
   template: `
     <div class="table-stub">
-      <div v-for="record in dataSource" :key="record.id" class="table-row-stub">
+      <div v-for="record in dataSource" :key="record.id" class="table-row-stub" v-bind="customRow?.(record)">
         <slot name="bodyCell" :column="{ dataIndex: 'operation' }" :record="record" :text="''" />
       </div>
     </div>
@@ -224,6 +225,12 @@ function mountBatchEdit(entries) {
         TableCellTextArea: true,
         RulesDropdown: RulesDropdownStub,
         ColumnFilter: ColumnFilterStub,
+        SelectCols: {
+          name: 'SelectCols',
+          props: ['visible', 'loading', 'columns'],
+          emits: ['update:visible', 'confirm'],
+          template: '<div class="deduplicate-columns-stub" />',
+        },
         PreTranslateForm: {
           name: 'PreTranslateForm',
           props: {
@@ -508,20 +515,14 @@ describe('BatchEditModal - 批量编辑', () => {
     expect(wrapper.emitted('refresh')).toBeTruthy()
   })
 
-  it('customRow 双击进入编辑态；交互控件不触发', async () => {
+  it('双击表格行进入编辑态；操作区域不触发', async () => {
     wrapper = mountBatchEdit([{ id: 'e1', entry: '断路器', english: 'translated' }])
-    const startEditSpy = vi.spyOn(wrapper.vm, 'startEditRow')
-    const record = wrapper.vm.dataSource[0]
+    const row = wrapper.find('.table-row-stub')
 
-    await wrapper.vm.customRow(record).onDblclick({
-      target: { closest: () => ({ className: 'ant-input' }) },
-    })
-    expect(startEditSpy).not.toHaveBeenCalled()
+    await row.find('.editable-row-operations').trigger('dblclick')
+    expect(wrapper.vm.editableData.e1).toBeUndefined()
 
-    await wrapper.vm.customRow(record).onDblclick({
-      target: { closest: () => null },
-    })
-    expect(startEditSpy).toHaveBeenCalledWith(record)
+    await row.trigger('dblclick')
     expect(wrapper.vm.editableData.e1).toBeDefined()
   })
 
@@ -592,5 +593,139 @@ describe('BatchEditModal - 批量编辑', () => {
     await wrapper.vm.removeFromEdit(wrapper.vm.dataSource[0])
     expect(wrapper.vm.dataSource.map((r) => r.id)).toEqual(['e2'])
     expect(wrapper.vm.filteredDataSource.map((r) => r.id)).toEqual(['e2'])
+  })
+
+  describe('去重模式', () => {
+    const entries = [
+      { id: 'e1', entry: '断路器', english: 'old', remark: '代表行备注' },
+      { id: 'e2', entry: '断路器', english: 'other', remark: '子行备注' },
+      { id: 'e3', entry: '隔离开关', english: 'switch' },
+    ]
+    const groupedResponse = {
+      code: 200,
+      data: {
+        notReplicatedEntryInfos: [
+          { id: 'e3', children: [] },
+          { id: 'e1', children: [{ id: 'e2' }] },
+        ],
+        idRelationMap: { e1: ['e2'], e3: [] },
+      },
+    }
+
+    /**
+     * 打开字段选择并确认所选的去重条件。
+     * @param {string[]} columns 所选字段名。
+     * @returns {Promise<void>} 分组交互完成后返回。
+     */
+    async function enableDeduplicate(columns = ['entry']) {
+      const button = wrapper.findAll('button').find((btn) => btn.text() === '去重')
+      expect(button).toBeDefined()
+      await button.trigger('click')
+      const selector = wrapper.findComponent({ name: 'SelectCols' })
+      expect(selector.props('visible')).toBe(true)
+      selector.vm.$emit('confirm', columns)
+      await flushPromises()
+    }
+
+    it('默认列出全部行，按所选字段组合分组，搜索子行时保留整组', async () => {
+      wrapper = mountBatchEdit(entries)
+      expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e2', 'e3'])
+      expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['去重', '预翻译'])
+      request.mockResolvedValueOnce(groupedResponse)
+
+      await enableDeduplicate(['entry', 'remark'])
+
+      expect(request).toHaveBeenCalledWith(expect.objectContaining({
+        url: '/entryInfo/makeGroupForEntryInfos',
+        params: { attributes: ['entry', 'remark'] },
+        data: entries,
+      }))
+      expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['取消去重', '预翻译'])
+      expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e3'])
+      await wrapper.find('.keyword-search-stub').setValue('子行备注')
+      expect(wrapper.vm.filteredDataSource.map((row) => row.id)).toEqual(['e1'])
+      expect(wrapper.vm.childrenById.get('e1')).toEqual([entries[1]])
+    })
+
+    it('取消选列或分组接口失败时保留原行和普通编辑草稿', async () => {
+      wrapper = mountBatchEdit(entries)
+      await wrapper.vm.startEditRow(wrapper.vm.dataSource[1])
+      wrapper.vm.editableData.e2.english = 'draft'
+      await wrapper.findAll('button').find((btn) => btn.text() === '去重').trigger('click')
+      wrapper.findComponent({ name: 'SelectCols' }).vm.$emit('update:visible', false)
+      await nextTick()
+      expect(request).not.toHaveBeenCalled()
+      request.mockRejectedValueOnce(new Error('分组请求失败'))
+
+      await enableDeduplicate()
+
+      expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e2', 'e3'])
+      expect(wrapper.vm.editableData.e2.english).toBe('draft')
+      expect(wrapper.text()).not.toContain('取消去重')
+    })
+
+    it('分组响应遗漏原始 ID 时保留未去重列表', async () => {
+      wrapper = mountBatchEdit(entries)
+      request.mockResolvedValueOnce({
+        code: 200,
+        data: { notReplicatedEntryInfos: [{ id: 'e1', children: [{ id: 'e2' }] }] },
+      })
+
+      await enableDeduplicate()
+
+      expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e2', 'e3'])
+      expect(wrapper.text()).not.toContain('取消去重')
+    })
+
+    it('移出整组后不改变外层已选；取消去重确认才恢复原行并清除草稿', async () => {
+      wrapper = mountBatchEdit(entries)
+      request.mockResolvedValueOnce(groupedResponse)
+      await enableDeduplicate()
+      await wrapper.find('.row-delete-icon').trigger('click')
+      expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e3'])
+      expect(wrapper.vm.childrenById.has('e1')).toBe(false)
+      expect(wrapper.props('entries')).toEqual(entries)
+      expect(wrapper.emitted('saved')).toBeUndefined()
+      await wrapper.vm.startEditRow(wrapper.vm.dataSource[0])
+      wrapper.vm.editableData.e3.english = 'draft'
+
+      await wrapper.findAll('button').find((btn) => btn.text() === '取消去重').trigger('click')
+      expect(Modal.confirm).toHaveBeenCalledWith(expect.objectContaining({ okText: '是', cancelText: '否' }))
+      expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e3'])
+      expect(wrapper.vm.editableData.e3.english).toBe('draft')
+
+      Modal.confirm.mock.lastCall[0].onOk()
+      await nextTick()
+      expect(wrapper.vm.dataSource).toEqual(entries)
+      expect(wrapper.vm.editableData).toEqual({})
+      expect(wrapper.text()).not.toContain('取消去重')
+    })
+
+    it('只预翻译代表行；取消去重后保留逐 ID 确认成功的译文', async () => {
+      wrapper = mountBatchEdit(entries)
+      request.mockResolvedValueOnce(groupedResponse)
+      await enableDeduplicate()
+      request.mockResolvedValueOnce({ code: 200, data: { list: [{ id: 'e1', english: 'breaker' }] } })
+      await wrapper.vm.onPreTranslateSubmit({ language: ['英文'], priority: 'shuyuku' })
+      expect(request.mock.lastCall[0].data.map((row) => row.id)).toEqual(['e1', 'e3'])
+      request.mockResolvedValueOnce({
+        code: 203,
+        data: { list: [{ id: 'e1', success: true }, { id: 'e2', success: false }], totalNum: 2 },
+      })
+
+      await wrapper.vm.onSave()
+
+      expect(request.mock.lastCall[0].data).toEqual([
+        { ...entries[0], english: 'breaker' },
+        { ...entries[1], english: 'breaker' },
+      ])
+      expect(wrapper.emitted('saved')[0][0].savedRecords.map((row) => row.id)).toEqual(['e1'])
+      expect(wrapper.vm.editableData.e2.english).toBe('breaker')
+      await wrapper.findAll('button').find((btn) => btn.text() === '取消去重').trigger('click')
+      Modal.confirm.mock.lastCall[0].onOk()
+      await nextTick()
+      expect(wrapper.vm.dataSource).toEqual([{ ...entries[0], english: 'breaker' }, entries[1], entries[2]])
+      expect(wrapper.vm.editableData).toEqual({})
+    })
   })
 })

@@ -38,17 +38,17 @@ export function commitRow(vm, row) {
  * 对本行各语种按勾选规则本地校验；通过则 commitRow。
  * @param {Object} vm
  * @param {Object} row
+ * @param {string[]} [translationFields] 本轮需要校验的译文列，默认校验全部语种。
  * @returns {boolean}
  */
-export function confirmRow(vm, row) {
+export function confirmRow(vm, row, translationFields = commonParam.langValList) {
   const editRow = vm.editableData?.[row.id];
   if (!editRow) return true;
   const methods = getMethods(vm);
-  const langList = commonParam.langValList || [];
   const entryText = editRow.entry ?? row.entry;
   let ok = true;
 
-  for (const col of langList) {
+  for (const col of translationFields) {
     if (!(col in editRow) && row[col] == null) continue;
     const value = col in editRow ? editRow[col] : row[col];
     if (isBlankTranslation(value)) {
