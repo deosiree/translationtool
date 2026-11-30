@@ -640,6 +640,7 @@ describe('BatchEditModal - 批量编辑', () => {
         params: { attributes: ['entry', 'remark'] },
         data: entries,
       }))
+      expect(Modal.confirm).not.toHaveBeenCalled()
       expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['取消去重', '预翻译'])
       expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e3'])
       await wrapper.find('.keyword-search-stub').setValue('子行备注')
@@ -662,6 +663,48 @@ describe('BatchEditModal - 批量编辑', () => {
       expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e2', 'e3'])
       expect(wrapper.vm.editableData.e2.english).toBe('draft')
       expect(wrapper.text()).not.toContain('取消去重')
+    })
+
+    it.each([
+      ['编辑草稿', false],
+      ['行内确认', true],
+    ])('子行有未保存改动（%s）时，确认丢弃前保留完整工作表', async (_, confirmRow) => {
+      wrapper = mountBatchEdit(entries)
+      const [representative, child] = wrapper.vm.dataSource
+      await wrapper.vm.startEditRow(representative)
+      wrapper.vm.editableData.e1.english = 'representative draft'
+      await wrapper.vm.startEditRow(child)
+      wrapper.vm.editableData.e2.english = 'child draft'
+      if (confirmRow) {
+        wrapper.vm.rowConfirm(child)
+        expect(wrapper.vm.editableData.e2).toBeUndefined()
+      }
+      request.mockResolvedValueOnce(groupedResponse)
+
+      await enableDeduplicate()
+
+      expect(Modal.confirm).toHaveBeenCalledWith(expect.objectContaining({
+        okText: '是', cancelText: '否',
+      }))
+      expect(wrapper.vm.childrenById).toBeNull()
+      expect(wrapper.vm.dataSource.map(({ id }) => id)).toEqual(['e1', 'e2', 'e3'])
+      Modal.confirm.mock.lastCall[0].afterClose()
+      await flushPromises()
+      expect(wrapper.vm.childrenById).toBeNull()
+      expect(wrapper.findComponent({ name: 'SelectCols' }).props('visible')).toBe(false)
+      expect((wrapper.vm.editableData.e2 ?? child).english).toBe('child draft')
+
+      request.mockResolvedValueOnce(groupedResponse)
+      await enableDeduplicate()
+      Modal.confirm.mock.lastCall[0].onOk()
+      Modal.confirm.mock.lastCall[0].afterClose()
+      await flushPromises()
+
+      expect(request.mock.lastCall[0].data).toEqual(entries)
+      expect(wrapper.vm.dataSource.map(({ id }) => id)).toEqual(['e1', 'e3'])
+      expect(wrapper.vm.childrenById.get('e1')).toEqual([entries[1]])
+      expect(wrapper.vm.editableData.e2).toBeUndefined()
+      expect(wrapper.vm.editableData.e1.english).toBe('representative draft')
     })
 
     it('分组响应遗漏原始 ID 时保留未去重列表', async () => {

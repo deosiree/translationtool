@@ -114,7 +114,7 @@ import {
   revalidateEditingRows,
 } from "@/utils/validationUtils.js";
 import { usePreTranslateEdit } from "@/views/entry/composables/usePreTranslateEdit.js";
-import { confirmRow } from "@/views/entry/composables/useSaveFlow.js";
+import { confirmRow, getChangedSaveFields } from "@/views/entry/composables/useSaveFlow.js";
 import { copyFlatEntry, resolveBatchEditGroups } from "@/views/entry/composables/batchEditGroups.js";
 
 const { execute, cancelAll, save, discardRow } = usePreTranslateEdit();
@@ -340,12 +340,22 @@ export default {
         const response = await groupEntryInfos({ attributes }, originals.map(copyFlatEntry));
         if (!this.visible || this.dataSource !== rows) return;
         const groups = resolveBatchEditGroups(originals, response?.data?.notReplicatedEntryInfos);
-        for (const children of groups.values()) {
-          for (const { id } of children) {
-            delete this.editableData[id];
-            delete this.cellErrors[id];
-            delete this.rules[id];
-          }
+        const children = [...groups.values()].flat();
+        const workRowsById = new Map(rows.map((row) => [row.id, row]));
+        const hasUnsavedChildren = children.some((original) => {
+          const { id } = original;
+          const edited = { ...workRowsById.get(id), ...this.editableData[id] };
+          return getChangedSaveFields(original, edited, this.fieldsNeedSave).length > 0;
+        });
+        if (hasUnsavedChildren) {
+          this.deduplicateVisible = false;
+          const discard = await this.confirmDiscardChildChanges();
+          if (!discard || !this.visible || this.dataSource !== rows) return;
+        }
+        for (const { id } of children) {
+          delete this.editableData[id];
+          delete this.cellErrors[id];
+          delete this.rules[id];
         }
         this.childrenById = groups;
         this.dataSource = rows.filter(({ id }) => groups.has(id));
@@ -359,6 +369,24 @@ export default {
       } finally {
         this.busy = false;
       }
+    },
+    /**
+     * 在折叠有改动的子行前征得确认；关闭确认框时保留当前工作表。
+     * @param {void} none 无输入参数。
+     * @returns {Promise<boolean>} 仅用户选择「是」时为 true。
+     */
+    confirmDiscardChildChanges() {
+      return new Promise((resolve) => {
+        Modal.confirm({
+          title: "丢弃重复子行的未保存改动？",
+          content: "去重后只能编辑代表行。选择「是」将丢弃子行的未保存改动；选择「否」返回当前工作表。",
+          okText: "是",
+          cancelText: "否",
+          autoFocusButton: "cancel",
+          onOk: () => resolve(true),
+          afterClose: () => resolve(false),
+        });
+      });
     },
     /**
      * 在用户明确确认后取消去重并恢复原始工作表。
