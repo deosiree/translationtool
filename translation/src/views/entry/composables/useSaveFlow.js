@@ -76,16 +76,18 @@ export function confirmRow(vm, row) {
 
 /**
  * 对所有仍在 editableData 的行执行与 √ 相同的本地确认。
- * @param {Object} vm
- * @returns {boolean}
+ * @param {Object} vm 当前保存的工作表状态。
+ * @param {Set} [validationFailedIds] 已校验失败且保留在工作表的行 ID。
+ * @returns {boolean} 是否全部通过校验。
  */
-export function confirmAll(vm) {
+export function confirmAll(vm, validationFailedIds) {
   const ids = Object.keys(vm.editableData || {});
+  const rowsById = new Map((vm.dataSource || []).map((row) => [String(row.id), row]));
   let allOk = true;
   for (const id of ids) {
-    const row = (vm.dataSource || []).find((r) => String(r.id) === String(id));
+    const row = rowsById.get(id);
     if (!row) continue;
-    if (!confirmRow(vm, row)) allOk = false;
+    if (validationFailedIds?.has(row.id) || !confirmRow(vm, row)) allOk = false;
   }
   return allOk;
 }
@@ -102,16 +104,26 @@ function mergeEditableOntoRecord(record, editRow) {
 }
 
 /**
+ * 对比可保存字段，沿用保存流程将 null、undefined 和空串视为等值的规则。
+ * @param {Object|undefined} before 原词条快照。
+ * @param {Object} effective 草稿和工作行合并后的值。
+ * @param {string[]} fields 可保存的字段。
+ * @returns {string[]} 实际变化的字段。
+ */
+export function getChangedSaveFields(before, effective, fields) {
+  return fields.filter((col) => (effective[col] ?? "") !== (before?.[col] ?? ""));
+}
+
+/**
  * 将失败行的草稿保留在 editableData，并把 record 回退到快照。
- * @param {Object} vm
- * @param {Object} record
- * @param {Object|undefined} before
- * @param {Object} effective
+ * @param {Object} vm 当前保存的工作表状态。
+ * @param {Object} record 待恢复浏览态的工作行。
+ * @param {Object|undefined} before 原词条快照。
+ * @param {Object} effective 本次提交的有效值。
+ * @returns {Promise<void>} 草稿及浏览态恢复完成。
  */
 async function rehydrateFailedRow(vm, record, before, effective) {
-  const cols = (vm.fieldsNeedSave || []).filter(
-    (col) => (effective[col] ?? "") !== (before?.[col] ?? "")
-  );
+  const cols = getChangedSaveFields(before, effective, vm.fieldsNeedSave || []);
   const editCols =
     cols.length > 0
       ? cols
@@ -137,6 +149,7 @@ async function rehydrateFailedRow(vm, record, before, effective) {
  * @param {Object[]} [options.snapshot] - 对比改动用快照
  * @param {boolean} [options.removeOnSuccess=false] - 成功行是否从 remaining 剔除（预翻译处理表）
  * @param {boolean} [options.allowPartialValidation=false] - 校验失败时是否仍提交通过校验的变更行
+ * @param {Set} [options.validationFailedIds] - 已校验失败、无需再确认的行 ID
  * @param {(ctx: {savedRecords:Object[],successIdSet:Set,remaining:Object[]}) => void} [options.onSync]
  * @returns {Promise<{allPassed:boolean,savedRecords:Object[],failedCount:number,validationFailedCount:number,remaining:Object[],remainingCount:number}>}
  */
@@ -146,12 +159,14 @@ export async function runSaveFlow(vm, options = {}) {
     snapshot = null,
     removeOnSuccess = false,
     allowPartialValidation = false,
+    validationFailedIds,
     onSync = null,
   } = options;
 
   // 先收集「确认前」有效值，避免 confirmAll 提交后丢失草稿对照
   const snap = snapshot || [];
   const beforeById = new Map(snap.map((r) => [r.id, r]));
+  const fields = vm.fieldsNeedSave || commonParam.langValList || [];
   let pendingPayloads = [];
   for (const record of vm.dataSource || []) {
     const effective = mergeEditableOntoRecord(
@@ -159,16 +174,12 @@ export async function runSaveFlow(vm, options = {}) {
       vm.editableData?.[record.id]
     );
     const before = beforeById.get(record.id);
-    const fields = vm.fieldsNeedSave || commonParam.langValList || [];
-    if (
-      !before ||
-      fields.some((col) => (effective[col] ?? "") !== (before[col] ?? ""))
-    ) {
+    if (!before || getChangedSaveFields(before, effective, fields).length > 0) {
       pendingPayloads.push({ record, effective });
     }
   }
 
-  const allPassed = confirmAll(vm);
+  const allPassed = confirmAll(vm, validationFailedIds);
   const validationFailedCount = allPassed
     ? 0
     : Object.keys(vm.editableData || {}).length;
@@ -239,11 +250,14 @@ export async function runSaveFlow(vm, options = {}) {
     };
   }
 
-  const { successIds, failedCount } = partitionBatchUpdateResults(res);
-  const successIdSet = new Set(successIds);
+  const { successIds, failed } = partitionBatchUpdateResults(res);
+  const confirmedIds = new Set(successIds);
   const savedRecords = pendingPayloads
-    .filter((item) => successIdSet.has(item.record.id))
+    .filter((item) => confirmedIds.has(item.record.id))
     .map((item) => item.effective);
+  const successIdSet = new Set(savedRecords.map(({ id }) => id));
+  const failedCount = pendingPayloads.length - savedRecords.length;
+  const failureReasons = new Map(failed.map(({ id, message }) => [id, message]));
 
   for (const { record, effective } of pendingPayloads) {
     if (successIdSet.has(record.id)) {
@@ -262,12 +276,9 @@ export async function runSaveFlow(vm, options = {}) {
         beforeById.get(record.id),
         effective
       );
-      const reason =
-        (res?.data?.list || []).find((x) => x.id === record.id)?.message ||
-        "落库失败";
       notification.error({
         message: `词条保存失败（id=${record.id}）`,
-        description: reason,
+        description: failureReasons.get(record.id) || "落库失败",
         duration: 0,
       });
     }
