@@ -7,7 +7,8 @@ ARG ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
 ENV npm_config_registry=${NPM_REGISTRY} \
     ELECTRON_MIRROR=${ELECTRON_MIRROR}
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches/ ./patches/
 RUN corepack enable && pnpm install --frozen-lockfile --ignore-scripts
 RUN node node_modules/electron/install.js
 
