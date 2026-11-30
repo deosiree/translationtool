@@ -360,7 +360,7 @@ describe('批量编辑去重预翻译', () => {
 
     expect(vm.dataSource[0].english).toBe('second')
     expect(vm.dataSource[0].russian).toBe(representative.russian)
-    expect(request.mock.lastCall[0].data).toEqual([representative])
+    expect(request.mock.lastCall[0].data).toEqual([{ ...representative, parentID: '' }])
     mockSaveResult(['representative', 'child'])
 
     const result = await save(vm, {
@@ -372,6 +372,21 @@ describe('批量编辑去重预翻译', () => {
       { ...representative, english: 'second' },
       { ...child, english: 'second' },
     ])
+  })
+
+  it('预翻译处理本次代表行，即使它是旧分组的子行', async () => {
+    const representative = entry('representative', { parentID: 'legacy-parent' })
+    const vm = createVm([{ ...representative }])
+    request.mockImplementationOnce(async ({ data }) => ({
+      data: {
+        list: data.filter(({ parentID }) => !parentID)
+          .map((row) => ({ id: row.id, english: row.english || 'breaker' })),
+      },
+    }))
+
+    await execute(vm, { language: ['英文'], priority: 'shuyuku', grouped: true })
+
+    expect(vm.dataSource[0]).toMatchObject({ english: 'breaker', parentID: 'legacy-parent' })
   })
 
   it('重复预翻译仅覆盖目标语种的草稿，清除该语种错误并保存到原组', async () => {

@@ -26,7 +26,7 @@ function langNameToCol(langName) {
 }
 
 /**
- * 发送单语种请求；去重模式清空副本的目标列，接口才能重新查译文。
+ * 发送单语种请求；去重时清空副本的旧父行标记及目标列，以本次代表行重新查译文。
  * @param {string} language 预翻译语种的中文名。
  * @param {string} priority 译文来源优先级。
  * @param {Object[]} entries 工作表顶层词条。
@@ -36,7 +36,7 @@ function langNameToCol(langName) {
 function buildRequest(language, priority, entries, grouped) {
   const column = grouped ? langNameToCol(language) : null;
   const payload = column
-    ? entries.map((row) => ({ ...copyFlatEntry(row), [column]: "" }))
+    ? entries.map((row) => ({ ...copyFlatEntry(row), parentID: "", [column]: "" }))
     : entries;
   return preTranslateEntry({ translateType: language, priority }, payload);
 }
