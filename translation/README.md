@@ -12,6 +12,8 @@ V26.13.1
 pnpm install
 ```
 
+只开发网页版时，可用 `pnpm install --frozen-lockfile --ignore-scripts` 跳过安装脚本，无需下载 Electron 二进制。
+
 ### Compiles and hot-reloads for development
 ```
 pnpm run serve

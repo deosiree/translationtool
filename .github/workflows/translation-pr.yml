@@ -31,6 +31,7 @@ jobs:
           cache: true
           cache_dependency_path: translation/pnpm-lock.yaml
 
+      # Build and serve must work without downloading the Electron runtime.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
@@ -42,11 +43,8 @@ jobs:
         env:
           NODE_OPTIONS: --no-experimental-webstorage
 
-      # Web checks resolve Electron's path without launching it; Docker installs the real runtime.
       - name: Build frontend
         run: pnpm run build
-        env:
-          ELECTRON_OVERRIDE_DIST_PATH: ${{ runner.temp }}
 
       - name: Smoke test development server
         run: |
@@ -79,7 +77,6 @@ jobs:
           echo "Development server did not become ready within 120 seconds." >&2
           exit 1
         env:
-          ELECTRON_OVERRIDE_DIST_PATH: ${{ runner.temp }}
           HOST: 127.0.0.1
           PORT: "18080"
 

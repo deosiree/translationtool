@@ -1,0 +1,32 @@
+diff --git a/lib/testWithSpectron.js b/lib/testWithSpectron.js
+index 29331ca3ef1a74525fa852547ad86924489f4fa0..0ee858af67b5020f76a6ff8f341d832788dcf99c 100644
+--- a/lib/testWithSpectron.js
++++ b/lib/testWithSpectron.js
+@@ -1,13 +1,18 @@
+ const execa = require('execa')
+-const electronPath = require('electron')
+ const merge = require('lodash.merge')
+ const portfinder = require('portfinder')
+ 
+ portfinder.basePort = 9515
+ 
+-module.exports = (spectron, options = {}) =>
+-  // eslint-disable-next-line no-async-promise-executor
+-  new Promise(async (resolve, reject) => {
++/**
++ * 启动 Electron 服务并按选项创建 Spectron 测试实例。
++ * @param {object} spectron Spectron 模块。
++ * @param {object} [options] 服务启动和测试选项。
++ * @returns {Promise<object>} 服务日志、地址、应用实例和停止函数。
++ */
++module.exports = async (spectron, options = {}) => {
++  const electronPath = require('electron')
++  return new Promise((resolve, reject) => {
+     let log = ''
+     let outputDir = ''
+     // Launch electron:serve in headless mode
+@@ -74,3 +79,4 @@ module.exports = (spectron, options = {}) =>
+       }
+     })
+   })
++}

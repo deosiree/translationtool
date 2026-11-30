@@ -1,0 +1,2 @@
+patchedDependencies:
+  vue-cli-plugin-electron-builder@2.1.1: patches/vue-cli-plugin-electron-builder@2.1.1.patch
