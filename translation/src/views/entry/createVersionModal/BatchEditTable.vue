@@ -79,7 +79,9 @@
 
 <script>
 import { computed, defineComponent, h, ref, watch } from "vue";
-import { CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined } from "@ant-design/icons-vue";
+import {
+  CaretDownOutlined, CaretRightOutlined, CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined,
+} from "@ant-design/icons-vue";
 import TableViewport from "@/components/table/TableViewport/TableViewport.vue";
 import TableCellTextArea from "@/components/table/TableCellTextArea/TableCellTextArea.vue";
 import CellOverflowTooltip from "@/components/table/CellOverflowTooltip/CellOverflowTooltip.vue";
@@ -194,19 +196,19 @@ export default defineComponent({
     });
 
     /**
-     * 为有重复项的代表行渲染可通过键盘操作的展开或收起按钮。
+     * 为重复组渲染三角展收按钮，并给同列的普通行保留对齐位置。
      * @param {Object} options Ant Table 展开图标的渲染参数。
-     * @returns {import('vue').VNode|null} 展收按钮或空节点。
+     * @returns {import('vue').VNode|null} 展收按钮、占位或空节点。
      */
-    function renderExpandButton({ prefixCls, expandable, expanded, record, onExpand }) {
-      if (!expandable || !editableRowsById.value.has(record.id)) return null;
+    function renderExpandButton({ expandable, expanded, record, onExpand }) {
+      if (!editableRowsById.value.has(record.id)) return null;
+      if (!expandable) return h("span", { class: "batch-edit-expand-placeholder", "aria-hidden": "true" });
 
-      const iconClass = `${prefixCls}-row-expand-icon`;
-      const iconState = expanded ? "expanded" : "collapsed";
       const action = expanded ? "收起" : "展开";
+      const icon = expanded ? CaretDownOutlined : CaretRightOutlined;
       return h("button", {
         type: "button",
-        class: [iconClass, `${iconClass}-${iconState}`, "batch-edit-expand-button"],
+        class: "batch-edit-expand-button",
         "aria-expanded": expanded,
         "aria-label": `${action}重复词条：${record.entry || record.id}`,
         /**
@@ -226,7 +228,7 @@ export default defineComponent({
         onDblclick(event) {
           event.stopPropagation();
         },
-      });
+      }, [h(icon, { "aria-hidden": "true" })]);
     }
 
     /**
@@ -318,10 +320,25 @@ export default defineComponent({
   text-decoration: underline dotted;
 }
 
-:deep(.batch-edit-expand-button) {
-  float: none;
+:deep(.batch-edit-expand-button),
+:deep(.batch-edit-expand-placeholder) {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
   margin-inline-end: 4px;
   vertical-align: middle;
+}
+
+:deep(.batch-edit-expand-button) {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  color: inherit;
+  background: transparent;
+  font-size: 14px;
+  cursor: pointer;
 }
 
 :deep(.batch-edit-expand-button:focus-visible) {

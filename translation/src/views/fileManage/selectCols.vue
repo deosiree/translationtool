@@ -1,243 +1,158 @@
 <template>
-  <CustomModal :modalVisible="visible" :okLoading="loading" :modalTitle="modalTitle" @handleClose="handleClose" @handleOK="handleOK"
-    @afterClose="afterClose">
-    <div class="deduplicate-content">
-      <div class="deduplicate-layout">
-        <div class="deduplicate-layout-left">
-          <div class="deduplicate-section">
-            <div class="section-title">选择去重列：</div>
-            <a-table ref="deduplicateTable" :columns="tableColumns" :data-source="tableData"
-              :row-selection="rowSelection" :pagination="false" :scroll="tableHeight ? { y: tableHeight } : undefined"
-              :bordered="true" size="small" class="deduplicate-table" />
-          </div>
-        </div>
-
-        <div class="deduplicate-layout-right">
-          <div v-if="false" class="rules-section">
-            <div class="section-title">选择其他规则：</div>
-            <a-table ref="rulesTable" :columns="rulesColumns" :data-source="rulesData"
-              :row-selection="rulesRowSelection" :pagination="false"
-              :scroll="tableHeight ? { y: tableHeight } : undefined" :bordered="true" size="small"
-              class="rules-table" />
-          </div>
-        </div>
-      </div>
-
-      <div class="tip">
-        <a-alert message="提示" description="至少选择一列用于去重，系统将根据选择的列组合判断重复项" type="info" show-icon />
-      </div>
+  <CustomModal
+    :modalVisible="visible"
+    :okLoading="loading"
+    :modalTitle="modalTitle"
+    modal-width="min(500px, 90%, calc(100% - 32px))"
+    body-height="auto"
+    wrap-class-name="deduplicate-selector-modal"
+    @handleClose="handleClose"
+    @handleOK="handleOK"
+  >
+    <p class="deduplicate-hint">至少选一项。所选字段的值都相同，才视为重复。</p>
+    <div class="deduplicate-fields" role="region" aria-label="去重字段列表" tabindex="0">
+      <a-table
+        :columns="tableColumns"
+        :data-source="availableColumns"
+        :row-selection="rowSelection"
+        :pagination="false"
+        table-layout="fixed"
+        size="small"
+        bordered
+      />
     </div>
   </CustomModal>
 </template>
 
-<script>
+<script setup>
+import { computed, ref, shallowRef, watch } from "vue";
 import { message } from "ant-design-vue";
 import CustomModal from "@/components/modal/index.vue";
 
-export default {
-  components: {
-    CustomModal,
-  },
-  props: {
-    visible: {
-      type: Boolean,
-      default: false,
-    },
-    modalTitle: {
-      type: String,
-      default: "去重导出",
-    },
-    loading: {
-      type: Boolean,
-      default: false,
-    },
-    columns: {
-      type: Array,
-      default: () => [],
-    },
-  },
-  data() {
-    return {
-      selectedColumns: [],
-      availableColumns: [],
-      tableHeight: undefined,
-      selectedRules: [],
-    };
-  },
-  watch: {
-    visible: {
-      immediate: true,
-      /**
-       * 打开弹窗时初始化可选列，并在表格渲染后计算高度。
-       * @param {boolean} open 弹窗是否打开。
-       * @returns {void} 无返回值。
-       */
-      handler(open) {
-        if (!open) return;
-        this.initAvailableColumns();
-        this.$nextTick(() => {
-          this.calculateTableHeight();
-        });
-      },
-    },
-  },
-  computed: {
-    tableColumns() {
-      return [
-        {
-          title: '列名',
-          dataIndex: 'title',
-          key: 'title'
-        }
-      ];
-    },
-    /**
-     * 生成可选列行，排除可能被 WPS 自动更新的修改时间。
-     * @param {void} none 无参数。
-     * @returns {Object[]} 以原列字段名为 key 的可选列行。
-     */
-    tableData() {
-      return this.availableColumns
-        .filter((col) => col.key !== "updateTime")
-        .map(({ key, title }) => ({ key, title }));
-    },
-    rowSelection() {
-      return {
-        selectedRowKeys: this.selectedColumns,
-        onChange: (selectedRowKeys) => {
-          this.selectedColumns = selectedRowKeys;
-        }
-      };
-    },
-    rulesColumns() {
-      return [
-        {
-          title: '规则名称',
-          dataIndex: 'name',
-          key: 'name'
-        }
-      ];
-    },
-    rulesData() {
-      return [
-        { key: 'special_chars', name: '全部特殊字符' },
-        { key: 'all_numbers', name: '全部数字' },
-        { key: 'contains_newline', name: '包含换行符' },
-        { key: 'contains_spaces', name: '包含连续空格' }
-      ];
-    },
-    rulesRowSelection() {
-      return {
-        selectedRowKeys: this.selectedRules,
-        onChange: (selectedRowKeys) => {
-          this.selectedRules = selectedRowKeys;
-        }
-      };
-    }
-  },
-  methods: {
-    initAvailableColumns() {
-      this.availableColumns = this.columns
-        .filter((col) => col.dataIndex && !["operation", "selection", "index"].includes(col.dataIndex))
-        .map((col) => ({
-          key: col.dataIndex,
-          title: col.title,
-          width: col.width,
-        }));
-      this.selectedColumns = [];
-    },
-    handleClose() {
-      this.$emit("update:visible", false);
-    },
-    handleOK() {
-      if (this.selectedColumns.length === 0) {
-        message.error("请至少选择一列用于去重");
-        return;
-      }
-      this.$emit("confirm", this.selectedColumns);
-    },
-    afterClose() {
-      this.selectedColumns = [];
-      this.selectedRules = [];
-    },
-    calculateTableHeight() {
-      this.$nextTick(() => {
-        const tableElement = this.$refs.deduplicateTable?.$el;
-        if (!tableElement) return;
+const props = defineProps({
+  visible: { type: Boolean, default: false },
+  modalTitle: { type: String, default: "去重导出" },
+  loading: { type: Boolean, default: false },
+  columns: { type: Array, default: () => [] },
+});
+const emit = defineEmits(["update:visible", "confirm"]);
 
-        const tableBody = tableElement.querySelector('.ant-table-container');
-        const scrollHeight = tableBody?.scrollHeight || 0;
+const tableColumns = [{ title: "字段名称", dataIndex: "title", key: "title" }];
+const excludedColumns = ["operation", "selection", "index", "updateTime"];
+const availableColumns = shallowRef([]);
+const selectedColumns = ref([]);
+const rowSelection = computed(() => ({
+  columnWidth: 42,
+  selectedRowKeys: selectedColumns.value,
+  onChange: updateSelection,
+}));
 
-        console.log("当前表单高度", scrollHeight)
-        if (scrollHeight > 300) {
-          this.tableHeight = 300;
-        } else {
-          this.tableHeight = undefined;
-        }
-      });
-    },
-  },
-};
+watch(() => props.visible, initializeSelection, { immediate: true });
+
+/**
+ * 打开弹窗时提取可参与去重的业务字段，并开始一次新的选择。
+ * @param {boolean} open 弹窗是否可见。
+ * @returns {void} 无返回值。
+ */
+function initializeSelection(open) {
+  if (!open) return;
+  availableColumns.value = props.columns
+    .filter(({ dataIndex }) => dataIndex && !excludedColumns.includes(dataIndex))
+    .map(({ dataIndex, title }) => ({ key: dataIndex, title }));
+  selectedColumns.value = [];
+}
+
+/**
+ * 更新单选或全选后的已选字段。
+ * @param {Array} keys 字段的原列键。
+ * @returns {void} 无返回值。
+ */
+function updateSelection(keys) {
+  selectedColumns.value = keys;
+}
+
+/**
+ * 通知调用方关闭字段弹窗。
+ * @param {void} none 无参数。
+ * @returns {void} 无返回值。
+ */
+function handleClose() {
+  emit("update:visible", false);
+}
+
+/**
+ * 校验至少选择一项，并把所选字段交给调用方去重。
+ * @param {void} none 无参数。
+ * @returns {void} 无返回值。
+ */
+function handleOK() {
+  if (!selectedColumns.value.length) {
+    message.error("请至少选择一列用于去重");
+    return;
+  }
+  emit("confirm", selectedColumns.value);
+}
 </script>
 
 <style scoped>
-.deduplicate-content {
-  padding: 8px 0;
+.deduplicate-hint {
+  flex: none;
+  margin: 0 0 8px;
+  color: #595959;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
-.deduplicate-layout {
-  display: flex;
-  gap: 24px;
-  margin-bottom: 24px;
+.deduplicate-fields {
+  min-height: 0;
+  max-height: 300px;
+  overflow-y: auto;
 }
 
-.deduplicate-layout-left {
-  flex: 1;
+.deduplicate-fields:focus-visible {
+  outline: 2px solid #096dd9;
+  outline-offset: -2px;
 }
 
-.deduplicate-layout-right {
-  flex: 1;
+.deduplicate-fields :deep(.ant-table-cell) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.deduplicate-section {
-  margin-bottom: 24px;
+.deduplicate-fields :deep(.ant-table-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
-.rules-section {
-  margin-bottom: 24px;
-}
-
-.section-title {
-  font-weight: 500;
-  margin-bottom: 12px;
-  color: rgba(0, 0, 0, 0.85);
-}
-
-.deduplicate-table :deep(.ant-table-thead > tr > th) {
-  background-color: #fafafa;
-  font-weight: 500;
-}
-
-.deduplicate-table :deep(.ant-table-tbody > tr:hover > td) {
-  background-color: #f5f5f5;
-}
-
-.rules-table :deep(.ant-table-thead > tr > th) {
-  background-color: #fafafa;
-  font-weight: 500;
-}
-
-.rules-table :deep(.ant-table-tbody > tr:hover > td) {
-  background-color: #f5f5f5;
-}
-
-.tip {
-  margin-top: 16px;
-}
 </style>
 
-<style>
-.ant-modal-content {
-  border-radius: 8px !important;
+<style lang="less">
+.deduplicate-selector-modal {
+  // 让标题、随宽度换行的说明和页脚先占所需空间，剩余高度留给列表。
+  .ant-modal-content,
+  .ant-modal-body,
+  .modalContent,
+  .ant-spin-nested-loading,
+  .ant-spin-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .ant-modal-content {
+    max-height: calc(100vh - 24px);
+    border-radius: 8px;
+  }
+
+  .modalContent {
+    height: auto;
+    overflow: hidden;
+  }
+
+  .modalHeader,
+  .ant-modal-footer {
+    flex: none;
+  }
 }
 </style>

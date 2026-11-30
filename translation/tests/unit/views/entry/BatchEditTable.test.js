@@ -136,12 +136,16 @@ describe("BatchEditTable", () => {
       "aria-label": "展开重复词条：代表词条",
     });
     expect(expand.element.tabIndex).toBe(0);
+    expect(expand.get('svg[data-icon="caret-right"]').exists()).toBe(true);
     expect(wrapper.findAll("tbody tr[data-row-key]")).toHaveLength(2);
-    expect(wrapper.get('tr[data-row-key="single"]').find("button").exists()).toBe(false);
+    const singleIndex = wrapper.get('tr[data-row-key="single"] td');
+    expect(singleIndex.find("button").exists()).toBe(false);
+    expect(singleIndex.get(".batch-edit-expand-placeholder").attributes("aria-hidden")).toBe("true");
 
     await expand.trigger("click");
     expect(expand.attributes("aria-expanded")).toBe("true");
     expect(expand.attributes("aria-label")).toBe("收起重复词条：代表词条");
+    expect(expand.get('svg[data-icon="caret-down"]').exists()).toBe(true);
     const rows = wrapper.findAll("tbody tr[data-row-key]");
     expect(rows.map((row) => row.attributes("data-row-key"))).toEqual(["7", "child-a", "child-b", "single"]);
     expect(rows.map((row) => row.get("td").text())).toEqual(["1", "", "", "2"]);
@@ -293,10 +297,19 @@ describe("SelectCols", () => {
     expect(wrapper.emitted("update:visible")).toEqual([[false]]);
   });
 
-  it("初次挂载就打开弹窗时使用词条场景标题并列出可选列", () => {
-    wrapper = mountSelectCols({ visible: true, modalTitle: "批量编辑去重" });
+  it("批量编辑入口首次打开可全选，取消后重新打开时清空选择", async () => {
+    wrapper = mountSelectCols({ visible: true, modalTitle: "选择去重字段" });
 
-    expect(wrapper.get(".modalHeader .title").text()).toBe("批量编辑去重");
-    expect(wrapper.find('tr[data-row-key="entry"]').exists()).toBe(true);
+    expect(wrapper.get(".modalHeader .title").text()).toBe("选择去重字段");
+    const table = wrapper.get('[aria-label="去重字段列表"]');
+    await table.get("thead input").setValue(true);
+    expect(table.findAll("tbody input:checked")).toHaveLength(2);
+
+    await wrapper.findAll("button").find((button) => button.text() === "取消").trigger("click");
+    expect(wrapper.emitted("update:visible")).toEqual([[false]]);
+    expect(wrapper.emitted("confirm")).toBeUndefined();
+    await wrapper.setProps({ visible: false });
+    await wrapper.setProps({ visible: true });
+    expect(wrapper.findAll("input:checked")).toHaveLength(0);
   });
 });
