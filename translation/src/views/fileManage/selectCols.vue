@@ -1,5 +1,5 @@
 <template>
-  <CustomModal :visible="visible" :okLoading="loading" modalTitle="去重导出" @handleClose="handleClose" @handleOK="handleOK"
+  <CustomModal :modalVisible="visible" :okLoading="loading" :modalTitle="modalTitle" @handleClose="handleClose" @handleOK="handleOK"
     @afterClose="afterClose">
     <div class="deduplicate-content">
       <div class="deduplicate-layout">
@@ -43,6 +43,10 @@ export default {
       type: Boolean,
       default: false,
     },
+    modalTitle: {
+      type: String,
+      default: "去重导出",
+    },
     loading: {
       type: Boolean,
       default: false,
@@ -61,13 +65,20 @@ export default {
     };
   },
   watch: {
-    visible(newVal) {
-      if (newVal) {
+    visible: {
+      immediate: true,
+      /**
+       * 打开弹窗时初始化可选列，并在表格渲染后计算高度。
+       * @param {boolean} open 弹窗是否打开。
+       * @returns {void} 无返回值。
+       */
+      handler(open) {
+        if (!open) return;
         this.initAvailableColumns();
         this.$nextTick(() => {
           this.calculateTableHeight();
         });
-      }
+      },
     },
   },
   computed: {
@@ -80,12 +91,15 @@ export default {
         }
       ];
     },
+    /**
+     * 生成可选列行，排除可能被 WPS 自动更新的修改时间。
+     * @param {void} none 无参数。
+     * @returns {Object[]} 以原列字段名为 key 的可选列行。
+     */
     tableData() {
-      return this.availableColumns.map(col => ({
-        key: col.key,
-        title: col.title,
-        dataIndex: col.dataIndex
-      })).filter(col => col.dataIndex !== "updateTime");// 不能以修改时间为去重列（后端：wps会自动修改更新时间，导致去重异常）
+      return this.availableColumns
+        .filter((col) => col.key !== "updateTime")
+        .map(({ key, title }) => ({ key, title }));
     },
     rowSelection() {
       return {
