@@ -61,10 +61,10 @@
     </div>
     <template v-slot:leftBottomBtn>
       <a-button v-if="childrenById" :disabled="busy" @click="confirmCancelDeduplicate">
-        取消去重
+        取消聚合
       </a-button>
       <a-button v-else :disabled="busy || !dataSource.length" @click="openDeduplicateFields">
-        去重
+        聚合
       </a-button>
       <a-button type="primary" :disabled="busy || !dataSource.length" @click="openPreTranslateForm">
         预翻译
@@ -75,7 +75,7 @@
     :visible="deduplicateVisible"
     :loading="busy"
     :columns="deduplicateColumns"
-    modal-title="选择去重字段"
+    modal-title="选择聚合字段"
     @update:visible="onDeduplicateVisibilityChange"
     @confirm="onDeduplicateConfirm"
   />
@@ -222,7 +222,7 @@ export default {
     /**
      * 将批量编辑中的可展示列限制为分组接口可识别的字段。
      * @param {void} none 无输入参数。
-     * @returns {Object[]} 可传给去重字段选择弹窗的列。
+     * @returns {Object[]} 可传给聚合字段选择弹窗的列。
      */
     deduplicateColumns() {
       return this.columns.filter(({ dataIndex }) => !NON_GROUPABLE_COLUMNS.has(dataIndex));
@@ -308,7 +308,7 @@ export default {
       });
     },
     /**
-     * 打开复用的去重字段选择弹窗。
+     * 打开复用的聚合字段选择弹窗。
      * @param {void} none 无输入参数。
      * @returns {void}
      */
@@ -326,7 +326,7 @@ export default {
       if (!this.busy) this.deduplicateVisible = visible;
     },
     /**
-     * 按当前工作表中各原词条的已保存字段分组，确认响应完整后切换去重模式。
+     * 按当前工作表中各原词条的已保存字段分组，确认响应完整后切换聚合模式。
      * @param {string[]} attributes 用户选择的字段。
      * @returns {Promise<void>} 分组请求完成后返回。
      */
@@ -364,7 +364,7 @@ export default {
         this.deduplicateVisible = false;
       } catch (error) {
         if (this.visible && this.dataSource === rows) {
-          message.error(`去重失败：${error?.message || "无法获取词条分组"}`);
+          message.error(`聚合失败：${error?.message || "无法获取词条分组"}`);
         }
       } finally {
         this.busy = false;
@@ -379,7 +379,7 @@ export default {
       return new Promise((resolve) => {
         Modal.confirm({
           title: "丢弃重复子行的未保存改动？",
-          content: "去重后只能编辑代表行。选择「是」将丢弃子行的未保存改动；选择「否」返回当前工作表。",
+          content: "聚合后只能编辑代表行。选择「是」将丢弃子行的未保存改动；选择「否」返回当前工作表。",
           okText: "是",
           cancelText: "否",
           autoFocusButton: "cancel",
@@ -389,7 +389,7 @@ export default {
       });
     },
     /**
-     * 在用户明确确认后取消去重并恢复原始工作表。
+     * 在用户明确确认后取消聚合并恢复原始工作表。
      * @param {void} none 无输入参数。
      * @returns {void}
      */
@@ -397,7 +397,7 @@ export default {
       const groups = this.childrenById;
       if (!groups || this.busy) return;
       Modal.confirm({
-        title: "确认取消去重？",
+        title: "确认取消聚合？",
         content: "将恢复全部原始词条，保留已保存的结果；未保存的修改会丢弃。",
         okText: "是",
         cancelText: "否",
@@ -418,7 +418,7 @@ export default {
       this.preTranslateFormVisible = true;
     },
     /**
-     * 预翻译当前工作表；去重模式的数据源只包含代表行。
+     * 预翻译当前工作表；聚合模式的数据源只包含代表行。
      * @param {Object} config 预翻译语种及优先级配置。
      * @returns {Promise<void>} 本轮预翻译完成后返回。
      */

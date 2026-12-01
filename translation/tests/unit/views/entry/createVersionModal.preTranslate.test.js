@@ -595,7 +595,7 @@ describe('BatchEditModal - 批量编辑', () => {
     expect(wrapper.vm.filteredDataSource.map((r) => r.id)).toEqual(['e2'])
   })
 
-  describe('去重模式', () => {
+  describe('聚合模式', () => {
     const entries = [
       { id: 'e1', entry: '断路器', english: 'old', remark: '代表行备注' },
       { id: 'e2', entry: '断路器', english: 'other', remark: '子行备注' },
@@ -613,12 +613,12 @@ describe('BatchEditModal - 批量编辑', () => {
     }
 
     /**
-     * 打开字段选择并确认所选的去重条件。
+     * 打开字段选择并确认所选的聚合条件。
      * @param {string[]} columns 所选字段名。
      * @returns {Promise<void>} 分组交互完成后返回。
      */
     async function enableDeduplicate(columns = ['entry']) {
-      const button = wrapper.findAll('button').find((btn) => btn.text() === '去重')
+      const button = wrapper.findAll('button').find((btn) => btn.text() === '聚合')
       expect(button).toBeDefined()
       await button.trigger('click')
       const selector = wrapper.findComponent({ name: 'SelectCols' })
@@ -630,7 +630,7 @@ describe('BatchEditModal - 批量编辑', () => {
     it('默认列出全部行，按所选字段组合分组，搜索子行时保留整组', async () => {
       wrapper = mountBatchEdit(entries)
       expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e2', 'e3'])
-      expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['去重', '预翻译'])
+      expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['聚合', '预翻译'])
       request.mockResolvedValueOnce(groupedResponse)
 
       await enableDeduplicate(['entry', 'remark'])
@@ -641,7 +641,7 @@ describe('BatchEditModal - 批量编辑', () => {
         data: entries,
       }))
       expect(Modal.confirm).not.toHaveBeenCalled()
-      expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['取消去重', '预翻译'])
+      expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['取消聚合', '预翻译'])
       expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e3'])
       await wrapper.find('.keyword-search-stub').setValue('子行备注')
       expect(wrapper.vm.filteredDataSource.map((row) => row.id)).toEqual(['e1'])
@@ -652,7 +652,7 @@ describe('BatchEditModal - 批量编辑', () => {
       wrapper = mountBatchEdit(entries)
       await wrapper.vm.startEditRow(wrapper.vm.dataSource[1])
       wrapper.vm.editableData.e2.english = 'draft'
-      await wrapper.findAll('button').find((btn) => btn.text() === '去重').trigger('click')
+      await wrapper.findAll('button').find((btn) => btn.text() === '聚合').trigger('click')
       wrapper.findComponent({ name: 'SelectCols' }).vm.$emit('update:visible', false)
       await nextTick()
       expect(request).not.toHaveBeenCalled()
@@ -662,7 +662,7 @@ describe('BatchEditModal - 批量编辑', () => {
 
       expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e2', 'e3'])
       expect(wrapper.vm.editableData.e2.english).toBe('draft')
-      expect(wrapper.text()).not.toContain('取消去重')
+      expect(wrapper.text()).not.toContain('取消聚合')
     })
 
     it.each([
@@ -707,7 +707,7 @@ describe('BatchEditModal - 批量编辑', () => {
       expect(wrapper.vm.editableData.e1.english).toBe('representative draft')
     })
 
-    it('分组响应遗漏原始 ID 时保留未去重列表', async () => {
+    it('分组响应遗漏原始 ID 时保留未聚合列表', async () => {
       wrapper = mountBatchEdit(entries)
       request.mockResolvedValueOnce({
         code: 200,
@@ -717,10 +717,10 @@ describe('BatchEditModal - 批量编辑', () => {
       await enableDeduplicate()
 
       expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e1', 'e2', 'e3'])
-      expect(wrapper.text()).not.toContain('取消去重')
+      expect(wrapper.text()).not.toContain('取消聚合')
     })
 
-    it('移出整组后不改变外层已选；取消去重确认才恢复原行并清除草稿', async () => {
+    it('移出整组后不改变外层已选；取消聚合确认才恢复原行并清除草稿', async () => {
       wrapper = mountBatchEdit(entries)
       request.mockResolvedValueOnce(groupedResponse)
       await enableDeduplicate()
@@ -732,7 +732,7 @@ describe('BatchEditModal - 批量编辑', () => {
       await wrapper.vm.startEditRow(wrapper.vm.dataSource[0])
       wrapper.vm.editableData.e3.english = 'draft'
 
-      await wrapper.findAll('button').find((btn) => btn.text() === '取消去重').trigger('click')
+      await wrapper.findAll('button').find((btn) => btn.text() === '取消聚合').trigger('click')
       expect(Modal.confirm).toHaveBeenCalledWith(expect.objectContaining({ okText: '是', cancelText: '否' }))
       expect(wrapper.vm.dataSource.map((row) => row.id)).toEqual(['e3'])
       expect(wrapper.vm.editableData.e3.english).toBe('draft')
@@ -741,10 +741,10 @@ describe('BatchEditModal - 批量编辑', () => {
       await nextTick()
       expect(wrapper.vm.dataSource).toEqual(entries)
       expect(wrapper.vm.editableData).toEqual({})
-      expect(wrapper.text()).not.toContain('取消去重')
+      expect(wrapper.text()).not.toContain('取消聚合')
     })
 
-    it('只预翻译代表行；取消去重后保留逐 ID 确认成功的译文', async () => {
+    it('只预翻译代表行；取消聚合后保留逐 ID 确认成功的译文', async () => {
       wrapper = mountBatchEdit(entries)
       request.mockResolvedValueOnce(groupedResponse)
       await enableDeduplicate()
@@ -764,7 +764,7 @@ describe('BatchEditModal - 批量编辑', () => {
       ])
       expect(wrapper.emitted('saved')[0][0].savedRecords.map((row) => row.id)).toEqual(['e1'])
       expect(wrapper.vm.editableData.e2.english).toBe('breaker')
-      await wrapper.findAll('button').find((btn) => btn.text() === '取消去重').trigger('click')
+      await wrapper.findAll('button').find((btn) => btn.text() === '取消聚合').trigger('click')
       Modal.confirm.mock.lastCall[0].onOk()
       await nextTick()
       expect(wrapper.vm.dataSource).toEqual([{ ...entries[0], english: 'breaker' }, entries[1], entries[2]])

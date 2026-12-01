@@ -131,7 +131,7 @@ export default defineComponent({
     const expandedRowKeys = ref([]);
 
     /**
-     * 新的去重结果或退出去重模式时，清掉上一次的展开记录。
+     * 新的聚合结果或退出聚合模式时，清掉上一次的展开记录。
      * @param {void} none 无参数。
      * @returns {void} 无返回值。
      */
@@ -170,7 +170,7 @@ export default defineComponent({
     const indexColumnPosition = computed(() => props.columns.findIndex((column) => column.dataIndex === "index"));
 
     /**
-     * 去重时只调整序号列的行索引，仍由原列渲染器处理页码偏移。
+     * 聚合时只调整序号列的行索引，仍由原列渲染器处理页码偏移。
      * @param {void} none 无参数。
      * @returns {Object[]} 供 Ant Table 渲染的列定义。
      */

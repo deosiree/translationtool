@@ -1,6 +1,6 @@
 /**
  * filterExcel.vue 组件测试
- * 主要测试权限控制功能：去重回填 v1.5 和 v2.0 按钮的显示/隐藏
+ * 主要测试权限控制功能：聚合回填 v1.5 和 v2.0 按钮的显示/隐藏
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -152,8 +152,8 @@ describe('filterExcel - 文件管理组件权限控制测试', () => {
     ops: new Set(['needIP'])
   })
 
-  describe('按钮权限控制 - 去重回填 v1.5', () => {
-    it('有 dev 权限时应该显示"去重回填 v1.5"按钮', async () => {
+  describe('按钮权限控制 - 聚合回填 v1.5', () => {
+    it('有 dev 权限时应该显示"聚合回填 v1.5"按钮', async () => {
       const currentDepartment = createCurrentDepartmentWithDev()
       
       wrapper = mount(filterExcel, {
@@ -204,13 +204,13 @@ describe('filterExcel - 文件管理组件权限控制测试', () => {
       // 我们通过检查组件实例的 $refs 或者直接验证权限逻辑
       // 如果按钮确实被渲染，检查 HTML 中是否包含按钮文本（排除 BackFillModal 的属性）
       const html = wrapper.html()
-      // 查找 button 元素中包含"去重回填 v1.5"的情况
+      // 查找 button 元素中包含"聚合回填 v1.5"的情况
       // 排除 back-fill-modal_v1_5-stub 的 modaltitle 属性中的文本
-      const buttonMatch = html.match(/<button[^>]*>[\s\S]*?去重回填 v1.5[\s\S]*?<\/button>/i)
+      const buttonMatch = html.match(/<button[^>]*>[\s\S]*?聚合回填 v1.5[\s\S]*?<\/button>/i)
       expect(buttonMatch).toBeTruthy()
     })
 
-    it('无 dev 权限时不应该显示"去重回填 v1.5"按钮', async () => {
+    it('无 dev 权限时不应该显示"聚合回填 v1.5"按钮', async () => {
       const currentDepartment = createCurrentDepartmentWithoutDev()
       
       wrapper = mount(filterExcel, {
@@ -254,13 +254,13 @@ describe('filterExcel - 文件管理组件权限控制测试', () => {
       await nextTick()
       await wrapper.vm.$nextTick()
 
-      // 检查按钮中不应该包含"去重回填 v1.5"
+      // 检查按钮中不应该包含"聚合回填 v1.5"
       const buttons = wrapper.findAll('button')
       const buttonTexts = buttons.map(btn => btn.text())
-      expect(buttonTexts.some(text => text.includes('去重回填 v1.5'))).toBe(false)
+      expect(buttonTexts.some(text => text.includes('聚合回填 v1.5'))).toBe(false)
     })
 
-    it('currentDepartment 为 null 时不应该显示"去重回填 v1.5"按钮', async () => {
+    it('currentDepartment 为 null 时不应该显示"聚合回填 v1.5"按钮', async () => {
       wrapper = mount(filterExcel, {
         global: {
           stubs: {
@@ -302,15 +302,15 @@ describe('filterExcel - 文件管理组件权限控制测试', () => {
       await nextTick()
       await wrapper.vm.$nextTick()
 
-      // 检查按钮中不应该包含"去重回填 v1.5"
+      // 检查按钮中不应该包含"聚合回填 v1.5"
       const buttons = wrapper.findAll('button')
       const buttonTexts = buttons.map(btn => btn.text())
-      expect(buttonTexts.some(text => text.includes('去重回填 v1.5'))).toBe(false)
+      expect(buttonTexts.some(text => text.includes('聚合回填 v1.5'))).toBe(false)
     })
   })
 
   describe('方法权限控制', () => {
-    it('有权限时可以打开去重回填 v1.5 模态框', async () => {
+    it('有权限时可以打开聚合回填 v1.5 模态框', async () => {
       const currentDepartment = createCurrentDepartmentWithDev()
       const { setModalAriaHidden } = await import('@/utils/domUtils')
       
@@ -482,8 +482,8 @@ describe('filterExcel - 文件管理组件权限控制测试', () => {
       // 检查按钮中不应该包含这些按钮文本
       const buttons = wrapper.findAll('button')
       const buttonTexts = buttons.map(btn => btn.text())
-      expect(buttonTexts.some(text => text.includes('去重回填 2.0'))).toBe(false)
-      expect(buttonTexts.some(text => text.includes('去重回填 v1.5'))).toBe(false)
+      expect(buttonTexts.some(text => text.includes('聚合回填 2.0'))).toBe(false)
+      expect(buttonTexts.some(text => text.includes('聚合回填 v1.5'))).toBe(false)
     })
 
     it('ops 为空 Set 时不应该显示按钮', async () => {
@@ -535,8 +535,8 @@ describe('filterExcel - 文件管理组件权限控制测试', () => {
       // 检查按钮中不应该包含这些按钮文本
       const buttons = wrapper.findAll('button')
       const buttonTexts = buttons.map(btn => btn.text())
-      expect(buttonTexts.some(text => text.includes('去重回填 2.0'))).toBe(false)
-      expect(buttonTexts.some(text => text.includes('去重回填 v1.5'))).toBe(false)
+      expect(buttonTexts.some(text => text.includes('聚合回填 2.0'))).toBe(false)
+      expect(buttonTexts.some(text => text.includes('聚合回填 v1.5'))).toBe(false)
     })
   })
 

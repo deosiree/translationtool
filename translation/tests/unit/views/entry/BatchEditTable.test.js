@@ -220,7 +220,7 @@ describe("BatchEditTable", () => {
     expect(wrapper.emitted("discard-row")[0][0]).toBe(representative);
   });
 
-  it("退出去重模式和收到新的去重结果后都恢复默认折叠", async () => {
+  it("退出聚合模式和收到新的聚合结果后都恢复默认折叠", async () => {
     const childrenById = new Map([["representative", [{ id: "copy", entry: "重复词条" }]]]);
     wrapper = mountBatchTable({
       dataSource: [{ id: "representative", entry: "代表词条" }],
@@ -277,7 +277,7 @@ describe("SelectCols", () => {
     await wrapper.setProps({ visible: true });
 
     expect(wrapper.getComponent(CustomModal).props("modalVisible")).toBe(true);
-    expect(wrapper.get(".modalHeader .title").text()).toBe("去重导出");
+    expect(wrapper.get(".modalHeader .title").text()).toBe("聚合导出");
     expect(wrapper.findAll("tbody tr[data-row-key]").map((row) => row.text())).toEqual([
       "词条", "英文翻译",
     ]);
@@ -285,7 +285,7 @@ describe("SelectCols", () => {
     const confirm = wrapper.get('button[data-loading="true"]');
     expect(confirm.text()).toBe("确定");
     await confirm.trigger("click");
-    expect(message.error).toHaveBeenCalledWith("请至少选择一列用于去重");
+    expect(message.error).toHaveBeenCalledWith("请至少选择一列用于聚合");
     expect(wrapper.emitted("confirm")).toBeUndefined();
 
     await wrapper.get('tr[data-row-key="entry"] input').setValue(true);
@@ -298,10 +298,10 @@ describe("SelectCols", () => {
   });
 
   it("批量编辑入口首次打开可全选，取消后重新打开时清空选择", async () => {
-    wrapper = mountSelectCols({ visible: true, modalTitle: "选择去重字段" });
+    wrapper = mountSelectCols({ visible: true, modalTitle: "选择聚合字段" });
 
-    expect(wrapper.get(".modalHeader .title").text()).toBe("选择去重字段");
-    const table = wrapper.get('[aria-label="去重字段列表"]');
+    expect(wrapper.get(".modalHeader .title").text()).toBe("选择聚合字段");
+    const table = wrapper.get('[aria-label="聚合字段列表"]');
     await table.get("thead input").setValue(true);
     expect(table.findAll("tbody input:checked")).toHaveLength(2);
 

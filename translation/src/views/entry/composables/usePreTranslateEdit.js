@@ -26,11 +26,11 @@ function langNameToCol(langName) {
 }
 
 /**
- * 发送单语种请求；去重时清空副本的旧父行标记及目标列，以本次代表行重新查译文。
+ * 发送单语种请求；聚合时清空副本的旧父行标记及目标列，以本次代表行重新查译文。
  * @param {string} language 预翻译语种的中文名。
  * @param {string} priority 译文来源优先级。
  * @param {Object[]} entries 工作表顶层词条。
- * @param {boolean} grouped 是否启用去重处理。
+ * @param {boolean} grouped 是否启用聚合处理。
  * @returns {Promise<Object>} 单语种预翻译响应。
  */
 function buildRequest(language, priority, entries, grouped) {
@@ -58,13 +58,13 @@ function mergeLanguageResponse(pendingMap, _language, res, langCol) {
 }
 
 /**
- * 将未通过校验的译文写入目标列草稿，并在去重编辑中保留整行语种的校验能力。
+ * 将未通过校验的译文写入目标列草稿，并在聚合编辑中保留整行语种的校验能力。
  * @param {Object} vm 批量编辑会话。
  * @param {Object} record 当前工作行。
  * @param {string} column 预翻译的目标列。
  * @param {string} translation 接口返回的译文。
  * @param {string} error 校验错误提示。
- * @param {boolean} grouped 是否启用去重处理。
+ * @param {boolean} grouped 是否启用聚合处理。
  * @returns {Promise<void>} 草稿和错误提示已写入。
  */
 async function writeInvalidTranslation(vm, record, column, translation, error, grouped) {
@@ -76,10 +76,10 @@ async function writeInvalidTranslation(vm, record, column, translation, error, g
 
 export function usePreTranslateEdit() {
   /**
-   * 预翻译工作表顶层词条，将结果写入目标语种；去重时保留会话原快照。
+   * 预翻译工作表顶层词条，将结果写入目标语种；聚合时保留会话原快照。
    * @param {Object} vm 批量编辑会话。
    * @param {Object} config 预翻译语种、优先级及校验配置。
-   * @param {boolean} [config.grouped=false] 是否启用去重处理。
+   * @param {boolean} [config.grouped=false] 是否启用聚合处理。
    * @returns {Promise<{successLanguages:string[],failedLanguages:string[]}>} 各语种执行结果。
    */
   async function execute(vm, config) {
@@ -138,7 +138,7 @@ export function usePreTranslateEdit() {
    * @param {string} langCol 本次响应对应的译文列。
    * @param {Map} pendingMap 按词条 ID 整理的预翻译响应。
    * @param {string[]} verifyMethods 启用的规则。
-   * @param {boolean} grouped 是否启用去重处理。
+   * @param {boolean} grouped 是否启用聚合处理。
    * @returns {Promise<void>} 单语种响应处理完成。
    */
   async function applyLanguageToRows(vm, langCol, pendingMap, verifyMethods, grouped) {
@@ -173,10 +173,10 @@ export function usePreTranslateEdit() {
   }
 
   /**
-   * 校验占位符并写入目标列；去重时优先更新该行现有草稿。
+   * 校验占位符并写入目标列；聚合时优先更新该行现有草稿。
    * @param {Object} vm 批量编辑会话。
    * @param {string[]} verifyMethods 启用的规则。
-   * @param {boolean} grouped 是否启用去重处理。
+   * @param {boolean} grouped 是否启用聚合处理。
    * @returns {Promise<void>} 本次预翻译结果全部写入后完成。
    */
   async function classifySpecial(vm, verifyMethods, grouped) {
@@ -241,11 +241,11 @@ export function usePreTranslateEdit() {
   /**
    * 保存通过校验的变更行，并将失败行保留在处理表。
    * @param {Object} vm 批量编辑会话。
-   * @param {Object} [grouping] 去重保存的工作表数据。
-   * @param {Map|null} [grouping.childrenById] 代表行 ID 与子工作行；空 Map 仍启用去重保存。
+   * @param {Object} [grouping] 聚合保存的工作表数据。
+   * @param {Map|null} [grouping.childrenById] 代表行 ID 与子工作行；空 Map 仍启用聚合保存。
    * @param {Map} [grouping.retryFieldsById] 仍需同步给失败子行的字段。
-   * @param {Object[]} [grouping.originalRows] 去重会话最新已持久化的完整词条列表。
-   * @returns {Promise<Object>} 保存结果和工作表剩余行，去重时包含剩余分组。
+   * @param {Object[]} [grouping.originalRows] 聚合会话最新已持久化的完整词条列表。
+   * @returns {Promise<Object>} 保存结果和工作表剩余行，聚合时包含剩余分组。
    */
   async function save(vm, { childrenById, retryFieldsById = new Map(), originalRows = [] } = {}) {
     const grouped = childrenById != null;

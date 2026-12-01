@@ -25,8 +25,8 @@
           </div>
         </a-form-item>
 
-        <!-- 校验模式专用：去重后送翻前文件（只有校验时才需要，用于和去重后送翻后文件+映射文件生成的总文件比较） -->
-        <a-form-item v-if="formModel.enableValidate" label="去重文件（去重后，送翻前）" name="dedupOriginExcel"
+        <!-- 校验模式专用：聚合后送翻前文件（只有校验时才需要，用于和聚合后送翻后文件+映射文件生成的总文件比较） -->
+        <a-form-item v-if="formModel.enableValidate" label="聚合文件（聚合后，送翻前）" name="dedupOriginExcel"
           :rules="[{ required: true, validator: validatededupOriginExcel }]">
           <a-upload name="file" :beforeUpload="beforeUpload" :accept="backFillAccept" :max-count="1"
             :fileList="formModel.dedupOriginExcelList" @change="handlededupOriginExcelUpload"
@@ -35,8 +35,8 @@
           </a-upload>
         </a-form-item>
 
-        <!-- 共同部分：去重后送翻后文件（待回填文件） -->
-        <a-form-item label="回填文件（去重后，送翻后）" name="dedupUpdateExcel"
+        <!-- 共同部分：聚合后送翻后文件（待回填文件） -->
+        <a-form-item label="回填文件（聚合后，送翻后）" name="dedupUpdateExcel"
           :rules="[{ required: true, validator: validateBackFillFile }]">
           <a-upload name="file" :beforeUpload="beforeUpload" :accept="backFillAccept" :max-count="1"
             :fileList="formModel.backFillFileList" @change="handleBackFillUpload" @remove="removeBackFillFile">
@@ -108,8 +108,8 @@
       <!-- 显示summary信息 -->
       <div v-if="validation.summary" style="margin-bottom: 16px;">
         <a-descriptions :column="2" bordered size="small">
-          <a-descriptions-item label="去重前行数">{{ validation.summary.totalOriginRows || 0 }}</a-descriptions-item>
-          <a-descriptions-item label="去重后行数">{{ validation.summary.totalDedupRows || 0 }}</a-descriptions-item>
+          <a-descriptions-item label="聚合前行数">{{ validation.summary.totalOriginRows || 0 }}</a-descriptions-item>
+          <a-descriptions-item label="聚合后行数">{{ validation.summary.totalDedupRows || 0 }}</a-descriptions-item>
           <a-descriptions-item label="受影响行数">{{ validation.summary.affectedRows || 0 }}</a-descriptions-item>
           <a-descriptions-item label="将更新单元格数">{{ validation.summary.willUpdateCells || 0 }}</a-descriptions-item>
         </a-descriptions>
@@ -277,7 +277,7 @@ export default {
     },
     modalTitle: {
       type: String,
-      default: "去重回填",
+      default: "聚合回填",
     },
     defaultAccept: {
       type: String,
@@ -292,15 +292,15 @@ export default {
         relationFile: null,
         relationFileList: [],// id映射文件
         backFillFile: null,
-        backFillFileList: [],// 去重后文件
+        backFillFileList: [],// 聚合后文件
         backfillFields: [],// 回填字段
         // 选项勾选框
         enableValidate: true,    // 校验（勾选后才显示校验相关字段）
         emptyStringAsValue: false,  // 导入空值
         failFast: false,          // 失败中止
         // 校验模式专用字段（勾选了enableValidate后才使用）
-        dedupOriginExcel: null,        // 去重后送翻前文件
-        dedupOriginExcelList: [],      // 去重后送翻前文件列表
+        dedupOriginExcel: null,        // 聚合后送翻前文件
+        dedupOriginExcelList: [],      // 聚合后送翻前文件列表
         checkFields: [],          // 校验字段（如["entry", "comment", "tag"]）
         checkSpecialChar: false,  // 特殊字符校验
         checkMaxLength: false,    // 长度校验
@@ -552,7 +552,7 @@ export default {
     validatededupOriginExcel() {
       const file = this.formModel.dedupOriginExcel;
       if (!file) {
-        return Promise.reject("请选择去重后送翻前文件文件！");
+        return Promise.reject("请选择聚合后送翻前文件文件！");
       }
       return this.validateFileExtension(file);
     },
@@ -696,7 +696,7 @@ export default {
           formData
         );
 
-        console.log("去重回填的响应体V1.5", result);
+        console.log("聚合回填的响应体V1.5", result);
 
         if (result.code === 200) {
           // 完全成功：仅展示成功通知

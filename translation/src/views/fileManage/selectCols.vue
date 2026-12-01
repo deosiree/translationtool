@@ -9,8 +9,8 @@
     @handleClose="handleClose"
     @handleOK="handleOK"
   >
-    <p class="deduplicate-hint">至少选一项。所选字段的值都相同，才视为重复。</p>
-    <div class="deduplicate-fields" role="region" aria-label="去重字段列表" tabindex="0">
+    <p class="deduplicate-hint">至少选一项。所选字段的值都相同，才会聚合到同一组。</p>
+    <div class="deduplicate-fields" role="region" aria-label="聚合字段列表" tabindex="0">
       <a-table
         :columns="tableColumns"
         :data-source="availableColumns"
@@ -31,7 +31,7 @@ import CustomModal from "@/components/modal/index.vue";
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
-  modalTitle: { type: String, default: "去重导出" },
+  modalTitle: { type: String, default: "聚合导出" },
   loading: { type: Boolean, default: false },
   columns: { type: Array, default: () => [] },
 });
@@ -50,7 +50,7 @@ const rowSelection = computed(() => ({
 watch(() => props.visible, initializeSelection, { immediate: true });
 
 /**
- * 打开弹窗时提取可参与去重的业务字段，并开始一次新的选择。
+ * 打开弹窗时提取可参与聚合的业务字段，并开始一次新的选择。
  * @param {boolean} open 弹窗是否可见。
  * @returns {void} 无返回值。
  */
@@ -81,13 +81,13 @@ function handleClose() {
 }
 
 /**
- * 校验至少选择一项，并把所选字段交给调用方去重。
+ * 校验至少选择一项，并把所选字段交给调用方聚合。
  * @param {void} none 无参数。
  * @returns {void} 无返回值。
  */
 function handleOK() {
   if (!selectedColumns.value.length) {
-    message.error("请至少选择一列用于去重");
+    message.error("请至少选择一列用于聚合");
     return;
   }
   emit("confirm", selectedColumns.value);

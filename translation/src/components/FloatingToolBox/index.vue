@@ -21,15 +21,15 @@
           :defaultAccept="'.csv'" />
       </div>
       <!-- <div style="margin-bottom: 8px;">
-        <BackFillModal_v1_5 mode="button" size="small" buttonTitle="去重回填V1.5" modalTitle="去重回填V1.5"
+        <BackFillModal_v1_5 mode="button" size="small" buttonTitle="聚合回填V1.5" modalTitle="聚合回填V1.5"
           :needRelationFile="true" :defaultAccept="'.csv'" />
       </div>
       <div style="margin-bottom: 8px;">
-        <BackFillModal mode="button" size="small" buttonTitle="去重回填" modalTitle="去重回填 v1"
+        <BackFillModal mode="button" size="small" buttonTitle="聚合回填" modalTitle="聚合回填 v1"
           :translateTypes="translateTypes" :needRelationFile="true" :defaultAccept="'.csv'" />
       </div> -->
       <div style="margin-bottom: 8px;">
-        <BackFillModal_v2_5 mode="button" buttonTitle="去重回填" modalTitle="去重回填" size="small" :needRelationFile="true"
+        <BackFillModal_v2_5 mode="button" buttonTitle="聚合回填" modalTitle="聚合回填" size="small" :needRelationFile="true"
           :showFileTypeSelect="true" :defaultAccept="'.csv'" />
       </div>
       <a-button block @click="closePanel">关闭</a-button>

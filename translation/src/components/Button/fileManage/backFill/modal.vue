@@ -114,7 +114,7 @@ export default {
     },
     modalTitle: {
       type: String,
-      default: "去重回填",
+      default: "聚合回填",
     },
     defaultAccept: {
       type: String,

@@ -374,7 +374,7 @@ export function entryReadExcel(data) {
   });
 }
 
-// 去重导出
+// 聚合导出
 export function exportDeduplicatedData(params, data) {
   return request({
     url: "/entryInfo/makeGroupForEntryInfos",
