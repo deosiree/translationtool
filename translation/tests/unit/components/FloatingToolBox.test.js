@@ -660,7 +660,7 @@ describe('FloatingToolBox - 悬浮工具仓组件', () => {
     })
   })
 
-  describe('去重回填功能', () => {
+  describe('聚合回填功能', () => {
     beforeEach(() => {
       wrapper = mount(FloatingToolBox, {
         global: {
@@ -696,11 +696,11 @@ describe('FloatingToolBox - 悬浮工具仓组件', () => {
       })
     })
 
-    it('点击去重回填应该打开模态框', async () => {
+    it('点击聚合回填应该打开模态框', async () => {
       wrapper.vm.panelVisible = true
       await nextTick()
 
-      const backFillButton = wrapper.findAll('button').find(btn => btn.text().includes('去重回填'))
+      const backFillButton = wrapper.findAll('button').find(btn => btn.text().includes('聚合回填'))
       
       if (backFillButton) {
         await backFillButton.trigger('click')
