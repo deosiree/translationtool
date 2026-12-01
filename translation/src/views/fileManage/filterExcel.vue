@@ -217,9 +217,9 @@
             <template #icon>
               <ExportOutlined />
             </template>
-            去重
+            聚合
           </a-button>
-          <!-- 去重回填(异步) -->
+          <!-- 聚合回填(异步) -->
           <a-button
             v-if="hasFileUpdatePermission()"
             type="primary"
@@ -229,9 +229,9 @@
             <template #icon>
               <ImportOutlined />
             </template>
-            去重回填
+            聚合回填
           </a-button>
-          <!-- 去重回填(同步) -->
+          <!-- 聚合回填(同步) -->
           <!-- <a-button
             v-if="hasFileUpdatePermission()"
             type="primary"
@@ -241,19 +241,19 @@
             <template #icon>
               <ImportOutlined />
             </template>
-            去重回填
+            聚合回填
           </a-button> -->
           <!-- <a-button type="primary" size="middle" @click="showImportBackfillModal">
             <template #icon>
               <ImportOutlined />
             </template>
-            去重回填 v1
+            聚合回填 v1
           </a-button>
           <a-button v-if="hasDevPermission()" type="primary" size="middle" @click="showImportBackfillModal_v1_5">
             <template #icon>
               <ImportOutlined />
             </template>
-            去重回填 v1.5
+            聚合回填 v1.5
           </a-button> -->
           <a-button
             v-if="batchDeleteFlag"
@@ -387,7 +387,7 @@
       @confirm="handleDeduplicateConfirm"
     />
     <BackFillModal
-      modalTitle="去重回填"
+      modalTitle="聚合回填"
       :visible="importBackfillVisible"
       :translateTypes="translateTypes"
       :needRelationFile="true"
@@ -395,11 +395,11 @@
       @handleClose="handleImportBackfillClose"
       @handleOK="handleImportBackfillOK"
     />
-    <!-- <BackFillModal_v2 modalTitle="去重回填 2.0" :visible="importBackfillVisible_v2" :translateTypes="translateTypes"
+    <!-- <BackFillModal_v2 modalTitle="聚合回填 2.0" :visible="importBackfillVisible_v2" :translateTypes="translateTypes"
       :needRelationFile="true" :defaultAccept="'.csv'" :functionMode="'updateTranslation'"
       @handleClose="handleImportBackfillClose_v2" @handleOK="handleImportBackfillOK_v2" /> -->
     <BackFillModal_v3
-      modalTitle="去重回填(异步)"
+      modalTitle="聚合回填(异步)"
       :visible="importBackfillVisible_v3"
       :needRelationFile="true"
       :defaultAccept="'.csv'"
@@ -407,7 +407,7 @@
       @handleOK="handleImportBackfillOK_v3"
     />
     <BackFillModal_v2_5
-      modalTitle="去重回填"
+      modalTitle="聚合回填"
       :visible="importBackfillVisible_v2_5"
       :needRelationFile="true"
       :defaultAccept="'.csv'"
@@ -415,7 +415,7 @@
       @handleOK="handleImportBackfillOK_v2_5"
     />
     <BackFillModal_v1_5
-      modalTitle="去重回填 v1.5"
+      modalTitle="聚合回填 v1.5"
       :visible="importBackfillVisible_v1_5"
       :needRelationFile="true"
       :defaultAccept="'.csv'"
@@ -427,9 +427,9 @@
       :dataSource="deduplicatedDataSource"
       :fieldOptions_="exportFieldOptions"
       size="middle"
-      buttonTitle="导出去重数据"
+      buttonTitle="导出聚合数据"
       :defaultStatusCheck="false"
-      fileNamePrefix="去重文件（去重后，送翻前）_"
+      fileNamePrefix="聚合文件（聚合后，送翻前）_"
       :hideButton="true"
       @afterClose="handleExportAfterClose"
     />
@@ -586,12 +586,12 @@ export default {
       importBackfillVisible_v2: false,
       importBackfillVisible_v1_5: false,
       importBackfillVisible_v3: false,
-      deduplicatedDataSource: [], // 存储去重后的数据，用于导出
+      deduplicatedDataSource: [], // 存储聚合后的数据，用于导出
       filterModal: {
         visible: false,
         duplicateCols: [],
       },
-      // 导出去重数据时可选的字段
+      // 导出聚合数据时可选的字段
       exportFieldOptions: entryParams.exportFields,
       expandedRowKeys: [], // 存储当前所有展开行的key值。当某一行展开时，它的key会被添加到这个数组中；折叠时则会被移除。
       searchConditionList: entryParams.searchConditionList, // 展示的查询条件框
@@ -720,8 +720,8 @@ export default {
       this.batchDeleteFlag = true;
       this.deleteButtonsVisible = false;
     },
-    // ===================去重回填模态框================================
-    // 打开去重回填模态框
+    // ===================聚合回填模态框================================
+    // 打开聚合回填模态框
     showImportBackfillModal() {
       this.importBackfillVisible = true;
       setModalAriaHidden(this, document);
@@ -733,8 +733,8 @@ export default {
       this.init();
       this.handleImportBackfillClose();
     },
-    // ===================去重回填模态框 (v3版本)================================
-    // 打开去重回填模态框 (v3版本)
+    // ===================聚合回填模态框 (v3版本)================================
+    // 打开聚合回填模态框 (v3版本)
     showImportBackfillModal_v3() {
       this.importBackfillVisible_v3 = true;
       setModalAriaHidden(this, document);
@@ -746,8 +746,8 @@ export default {
       this.init();
       this.handleImportBackfillClose_v3();
     },
-    // ===================去重回填模态框 (v2.5版本)================================
-    // 打开去重回填模态框 (v2.5版本)
+    // ===================聚合回填模态框 (v2.5版本)================================
+    // 打开聚合回填模态框 (v2.5版本)
     showImportBackfillModal_v2_5() {
       this.importBackfillVisible_v2_5 = true;
       setModalAriaHidden(this, document);
@@ -759,8 +759,8 @@ export default {
       this.init();
       this.handleImportBackfillClose_v2_5();
     },
-    // ===================去重回填模态框 (v2版本)================================
-    // 打开去重回填模态框 (v2版本)
+    // ===================聚合回填模态框 (v2版本)================================
+    // 打开聚合回填模态框 (v2版本)
     showImportBackfillModal_v2() {
       this.importBackfillVisible_v2 = true;
       setModalAriaHidden(this, document);
@@ -772,8 +772,8 @@ export default {
       this.init();
       this.handleImportBackfillClose_v2();
     },
-    // ===================去重回填模态框 (v1.5版本)================================
-    // 打开去重回填模态框 (v1.5版本)
+    // ===================聚合回填模态框 (v1.5版本)================================
+    // 打开聚合回填模态框 (v1.5版本)
     showImportBackfillModal_v1_5() {
       this.importBackfillVisible_v1_5 = true;
       setModalAriaHidden(this, document);
@@ -829,10 +829,10 @@ export default {
       }
       return false; // 在文件开始上传之前阻止文件上传操作
     },
-    // ==============去重按钮点击事件======================
+    // ==============聚合按钮点击事件======================
     handleDeduplicateExport() {
       if (this.dataSource.length === 0) {
-        message.error("没有数据，无法去重");
+        message.error("没有数据，无法聚合");
         return;
       }
       this.filterModal.visible = true;
@@ -845,7 +845,7 @@ export default {
     },
     async executeDeduplicateExport() {
       if (!this.filterModal.duplicateCols.length) {
-        message.error("请至少选择一列用于去重");
+        message.error("请至少选择一列用于聚合");
         return;
       }
 
@@ -857,12 +857,12 @@ export default {
         };
 
         const res = await exportDeduplicatedData(params, data);
-        console.log("去重数据1", res);
+        console.log("聚合数据1", res);
 
-        // 更新表格数据为去重后的结果
+        // 更新表格数据为聚合后的结果
         this.dataSource = res.data.notReplicatedEntryInfos;
         this.pagination.total = res.data.notReplicatedEntryInfos.length;
-        // 保存去重后的数据用于导出
+        // 保存聚合后的数据用于导出
         this.deduplicatedDataSource = res.data.notReplicatedEntryInfos;
         // 先导出JSON映射文件
         this.exportIdMap(res.data.idRelationMap);
@@ -870,13 +870,13 @@ export default {
         if (this.$refs.exportButtonRef) {
           this.$refs.exportButtonRef.showExportModal();
         }
-        message.success("去重成功");
+        message.success("聚合成功");
         this.filterModal.visible = false;
       } catch (error) {
-        console.error("去重失败", error);
+        console.error("聚合失败", error);
         notification.error({
-          message: "去重失败！",
-          description: error.message || "去重失败",
+          message: "聚合失败！",
+          description: error.message || "聚合失败",
           duration: 0,
         });
       } finally {
@@ -889,11 +889,11 @@ export default {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "去重映射.json";
+      link.download = "聚合映射.json";
       link.click();
       URL.revokeObjectURL(url);
     },
-    // 导出模态框关闭后，清空去重数据
+    // 导出模态框关闭后，清空聚合数据
     handleExportAfterClose() {
       this.deduplicatedDataSource = [];
     },

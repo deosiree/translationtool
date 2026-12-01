@@ -9,6 +9,7 @@
     cancelText="取消"
     okText="保存"
     :okLoading="loading"
+    :okDisabled="deduplicateVisible || preTranslateFormVisible"
     @handleClose="onCancel"
     @handleOK="onSave"
     @afterClose="onAfterClose"
@@ -36,78 +37,48 @@
           </div>
         </div>
         <a-config-provider :locale="locale">
-          <TableViewport
-            class="ant-table-striped table-cell-overflow"
-            adaptive-columns
+          <BatchEditTable
             :columns="columns"
             :data-source="filteredDataSource"
+            :children-by-id="childrenById"
             :scroll="tableHeight"
             :pagination="pagination"
-            @change="onTableChange"
             :loading="busy"
-            :row-class-name="(_record, index) => (index % 2 === 1 ? 'table-striped' : null)"
-            :customRow="customRow"
-            bordered
-          >
-            <template #bodyCell="{ column, record, text }">
-              <template v-if="editableTextColumns.includes(column.dataIndex)">
-                <TableCellTextArea
-                  v-if="editableData[record.id]"
-                  :value="editableData[record.id][column.dataIndex] ?? ''"
-                  :error-message="cellErrors[record.id]?.[column.dataIndex]"
-                  @update:value="(val) => onCellInput(val, record, column)"
-                  @blur="() => onCellBlur(record, column)"
-                />
-                <CellOverflowTooltip v-else :content="text" />
-              </template>
-              <template v-else-if="column.dataIndex === 'operation'">
-                <div class="editable-row-operations">
-                  <template v-if="editableData[record.id]">
-                    <CheckOutlined
-                      class="row-confirm-icon"
-                      style="color: #369fff; margin-left: 8px; cursor: pointer"
-                      @click="rowConfirm(record)"
-                      title="确认"
-                    />
-                    <CloseOutlined
-                      class="row-discard-icon"
-                      style="color: red; margin-left: 8px; cursor: pointer"
-                      @click="rowDiscard(record)"
-                      title="取消"
-                    />
-                  </template>
-                  <template v-else>
-                    <EditOutlined
-                      class="row-edit-icon"
-                      style="color:#369FFF;font-size:16px;cursor:pointer"
-                      @click.stop="startEditRow(record)"
-                      @dblclick.stop
-                      title="编辑"
-                    />
-                    <DeleteOutlined
-                      class="row-delete-icon"
-                      style="color:#369FFF;font-size:16px;margin-left:8px;cursor:pointer"
-                      @click.stop="removeFromEdit(record)"
-                      @dblclick.stop
-                      title="不编辑此词条"
-                    />
-                  </template>
-                </div>
-              </template>
-              <template v-else-if="column.dataIndex && column.dataIndex !== 'index'">
-                <CellOverflowTooltip :content="formatCellText(text)" />
-              </template>
-            </template>
-          </TableViewport>
+            :editable-text-columns="editableTextColumns"
+            :editable-data="editableData"
+            :cell-errors="cellErrors"
+            @change="onTableChange"
+            @cell-input="onCellInput"
+            @cell-blur="onCellBlur"
+            @edit-row="startEditRow"
+            @confirm-row="rowConfirm"
+            @discard-row="rowDiscard"
+            @remove-row="removeFromEdit"
+            @row-dblclick="handleRowDblclick"
+          />
         </a-config-provider>
       </div>
     </div>
     <template v-slot:leftBottomBtn>
+      <a-button v-if="childrenById" :disabled="busy" @click="confirmCancelDeduplicate">
+        取消聚合
+      </a-button>
+      <a-button v-else :disabled="busy || !dataSource.length" @click="openDeduplicateFields">
+        聚合
+      </a-button>
       <a-button type="primary" :disabled="busy || !dataSource.length" @click="openPreTranslateForm">
         预翻译
       </a-button>
     </template>
   </CustomModal>
+  <SelectCols
+    :visible="deduplicateVisible"
+    :loading="busy"
+    :columns="deduplicateColumns"
+    modal-title="选择聚合字段"
+    @update:visible="onDeduplicateVisibilityChange"
+    @confirm="onDeduplicateConfirm"
+  />
   <PreTranslateForm
     :visible="preTranslateFormVisible"
     :loading="busy"
@@ -118,21 +89,13 @@
 
 <script>
 import CustomModal from "@/components/modal/index.vue";
-import TableViewport from "@/components/table/TableViewport/TableViewport.vue";
-import TableCellTextArea from "@/components/table/TableCellTextArea/TableCellTextArea.vue";
-import CellOverflowTooltip from "@/components/table/CellOverflowTooltip/CellOverflowTooltip.vue";
 import RulesDropdown from "@/components/Dropdown/rulesDropdown.vue";
 import ColumnFilter from "@/components/ColumnFilter/ColumnFilter.vue";
+import SelectCols from "@/views/fileManage/selectCols.vue";
+import BatchEditTable from "./BatchEditTable.vue";
 import PreTranslateForm from "./PreTranslateForm.vue";
-import { formatCellText } from "@/components/table/cellText";
-import {
-  CheckOutlined,
-  CloseOutlined,
-  EditOutlined,
-  DeleteOutlined,
-} from "@ant-design/icons-vue";
 import zh_CN from "ant-design-vue/es/locale/zh_CN";
-import { message } from "ant-design-vue";
+import { message, Modal } from "ant-design-vue";
 import { cloneDeep } from "lodash-es";
 import commonParam, { entryAllCols, entryPresets } from "@/constants/commonParam.js";
 import {
@@ -141,6 +104,7 @@ import {
 } from "@/components/ColumnFilter";
 import { setModalAriaHidden } from "@/utils/domUtils";
 import { withLoading, isLoading } from "@/composables/useLoading";
+import { exportDeduplicatedData as groupEntryInfos } from "@/http/api/entryManage";
 import {
   applyCell,
   getMethods,
@@ -150,12 +114,18 @@ import {
   revalidateEditingRows,
 } from "@/utils/validationUtils.js";
 import { usePreTranslateEdit } from "@/views/entry/composables/usePreTranslateEdit.js";
-import { confirmRow } from "@/views/entry/composables/useSaveFlow.js";
+import { confirmRow, getChangedSaveFields } from "@/views/entry/composables/useSaveFlow.js";
+import { copyFlatEntry, resolveBatchEditGroups } from "@/views/entry/composables/batchEditGroups.js";
 
 const { execute, cancelAll, save, discardRow } = usePreTranslateEdit();
 
 /** 关键字匹配时跳过的非标量 / 内部字段 */
 const KEYWORD_SKIP_KEYS = new Set(["children"]);
+// 这些展示列没有对应的分组接口字段。
+const NON_GROUPABLE_COLUMNS = new Set([
+  "maxByte", "foreignMaxByte", "creator", "createTime", "isLatestVersion",
+  "repeatEntryId", "environmentRemark",
+]);
 
 /**
  * 判断记录字段值是否包含关键字（大小写不敏感）。
@@ -194,16 +164,11 @@ export default {
   name: "BatchEditModal",
   components: {
     CustomModal,
-    TableViewport,
-    TableCellTextArea,
-    CellOverflowTooltip,
+    BatchEditTable,
     RulesDropdown,
     ColumnFilter,
+    SelectCols,
     PreTranslateForm,
-    CheckOutlined,
-    CloseOutlined,
-    EditOutlined,
-    DeleteOutlined,
   },
   emits: ["update:visible", "handleClose", "saved", "refresh"],
   props: {
@@ -230,6 +195,10 @@ export default {
         showTotal: (total) => `共 ${total} 条`,
       },
       dataSource: [],
+      originalRows: [],
+      childrenById: null,
+      retryFieldsById: new Map(),
+      deduplicateVisible: false,
       editableData: {},
       rules: {},
       cellErrors: {},
@@ -251,14 +220,26 @@ export default {
       return this.busy;
     },
     /**
+     * 将批量编辑中的可展示列限制为分组接口可识别的字段。
+     * @param {void} none 无输入参数。
+     * @returns {Object[]} 可传给聚合字段选择弹窗的列。
+     */
+    deduplicateColumns() {
+      return this.columns.filter(({ dataIndex }) => !NON_GROUPABLE_COLUMNS.has(dataIndex));
+    },
+    /**
      * 关键字过滤后的展示数据；保存/预翻译仍用完整 dataSource。
+     * @param {void} none 无输入参数。
      * @returns {Object[]}
      */
     filteredDataSource() {
       const kw = (this.keyword || "").trim().toLowerCase();
       if (!kw) return this.dataSource;
-      return (this.dataSource || []).filter((record) =>
-        recordMatchesKeyword(record, this.editableData?.[record.id], kw)
+      const matches = (row) => recordMatchesKeyword(row, this.editableData[row.id], kw);
+      return this.dataSource.filter((row) =>
+        matches(row) || this.childrenById?.get(row.id)?.some((child) =>
+          recordMatchesKeyword(child, undefined, kw)
+        )
       );
     },
   },
@@ -280,17 +261,13 @@ export default {
     },
   },
   methods: {
-    formatCellText,
+    /**
+     * 以外层已选词条初始化批量编辑会话及表格列。
+     * @param {void} none 无输入参数。
+     * @returns {void}
+     */
     bootstrap() {
-      this.dataSource = cloneDeep(this.entries || []);
-      this.editableData = {};
-      this.rules = {};
-      this.cellErrors = {};
-      this.preTranslateSnapshot = cloneDeep(this.dataSource);
-      this.reviewActive = false;
-      this._pendingOk = null;
-      this.preTranslateFormVisible = false;
-      this.keyword = "";
+      this.originalRows = cloneDeep(this.entries);
       if (Array.isArray(this.rulesOptionsProp) && this.rulesOptionsProp.length) {
         this.rulesOptions = this.rulesOptionsProp.map((item) => ({ ...item }));
       } else {
@@ -298,6 +275,23 @@ export default {
           ...item,
         }));
       }
+      this.restoreOriginalRows();
+    },
+    /**
+     * 还原全部原始工作行和已确认的保存结果，清理当前草稿与分组。
+     * @param {void} none 无输入参数。
+     * @returns {void}
+     */
+    restoreOriginalRows() {
+      cancelAll(this);
+      this.dataSource = cloneDeep(this.originalRows);
+      this.preTranslateSnapshot = this.originalRows;
+      this.childrenById = null;
+      this.retryFieldsById.clear();
+      this.deduplicateVisible = false;
+      this.preTranslateFormVisible = false;
+      this.keyword = "";
+      this.pagination.current = 1;
       applyTable(this, {
         allCols: entryAllCols,
         preset: entryPresets.createVersion,
@@ -313,6 +307,106 @@ export default {
         needFilter: false,
       });
     },
+    /**
+     * 打开复用的聚合字段选择弹窗。
+     * @param {void} none 无输入参数。
+     * @returns {void}
+     */
+    openDeduplicateFields() {
+      if (this.busy || !this.dataSource.length) return;
+      this.deduplicateVisible = true;
+      setModalAriaHidden(this, document);
+    },
+    /**
+     * 接收字段选择框的可见状态，分组请求期间保持弹窗打开。
+     * @param {boolean} visible 弹窗目标可见状态。
+     * @returns {void}
+     */
+    onDeduplicateVisibilityChange(visible) {
+      if (!this.busy) this.deduplicateVisible = visible;
+    },
+    /**
+     * 按当前工作表中各原词条的已保存字段分组，确认响应完整后切换聚合模式。
+     * @param {string[]} attributes 用户选择的字段。
+     * @returns {Promise<void>} 分组请求完成后返回。
+     */
+    async onDeduplicateConfirm(attributes) {
+      if (this.busy || !this.deduplicateVisible || !attributes.length) return;
+      const rows = this.dataSource;
+      this.busy = true;
+      try {
+        const originalById = new Map(this.originalRows.map((row) => [row.id, row]));
+        const originals = rows.map(({ id }) => originalById.get(id));
+        const response = await groupEntryInfos({ attributes }, originals.map(copyFlatEntry));
+        if (!this.visible || this.dataSource !== rows) return;
+        const groups = resolveBatchEditGroups(originals, response?.data?.notReplicatedEntryInfos);
+        const children = [...groups.values()].flat();
+        const workRowsById = new Map(rows.map((row) => [row.id, row]));
+        const hasUnsavedChildren = children.some((original) => {
+          const { id } = original;
+          const edited = { ...workRowsById.get(id), ...this.editableData[id] };
+          return getChangedSaveFields(original, edited, this.fieldsNeedSave).length > 0;
+        });
+        if (hasUnsavedChildren) {
+          this.deduplicateVisible = false;
+          const discard = await this.confirmDiscardChildChanges();
+          if (!discard || !this.visible || this.dataSource !== rows) return;
+        }
+        for (const { id } of children) {
+          delete this.editableData[id];
+          delete this.cellErrors[id];
+          delete this.rules[id];
+        }
+        this.childrenById = groups;
+        this.dataSource = rows.filter(({ id }) => groups.has(id));
+        this.preTranslateSnapshot = this.originalRows;
+        this.pagination.current = 1;
+        this.deduplicateVisible = false;
+      } catch (error) {
+        if (this.visible && this.dataSource === rows) {
+          message.error(`聚合失败：${error?.message || "无法获取词条分组"}`);
+        }
+      } finally {
+        this.busy = false;
+      }
+    },
+    /**
+     * 在折叠有改动的子行前征得确认；关闭确认框时保留当前工作表。
+     * @param {void} none 无输入参数。
+     * @returns {Promise<boolean>} 仅用户选择「是」时为 true。
+     */
+    confirmDiscardChildChanges() {
+      return new Promise((resolve) => {
+        Modal.confirm({
+          title: "丢弃重复子行的未保存改动？",
+          content: "聚合后只能编辑代表行。选择「是」将丢弃子行的未保存改动；选择「否」返回当前工作表。",
+          okText: "是",
+          cancelText: "否",
+          autoFocusButton: "cancel",
+          onOk: () => resolve(true),
+          afterClose: () => resolve(false),
+        });
+      });
+    },
+    /**
+     * 在用户明确确认后取消聚合并恢复原始工作表。
+     * @param {void} none 无输入参数。
+     * @returns {void}
+     */
+    confirmCancelDeduplicate() {
+      const groups = this.childrenById;
+      if (!groups || this.busy) return;
+      Modal.confirm({
+        title: "确认取消聚合？",
+        content: "将恢复全部原始词条，保留已保存的结果；未保存的修改会丢弃。",
+        okText: "是",
+        cancelText: "否",
+        autoFocusButton: "cancel",
+        onOk: () => {
+          if (this.visible && !this.busy && this.childrenById === groups) this.restoreOriginalRows();
+        },
+      });
+    },
     syncColumnsFromPref() {
       applyTableColumnsFromPref(this);
     },
@@ -323,8 +417,14 @@ export default {
       }
       this.preTranslateFormVisible = true;
     },
+    /**
+     * 预翻译当前工作表；聚合模式的数据源只包含代表行。
+     * @param {Object} config 预翻译语种及优先级配置。
+     * @returns {Promise<void>} 本轮预翻译完成后返回。
+     */
     async onPreTranslateSubmit(config) {
       this.preTranslateFormVisible = false;
+      if (this.busy) return;
       if (!this.dataSource.length) {
         message.warn("没有可编辑词条，无法预翻译！");
         return;
@@ -334,6 +434,7 @@ export default {
         await withLoading(async () => {
           await execute(this, {
             ...config,
+            grouped: this.childrenById !== null,
             verifyMethods: getMethods(this),
           });
         });
@@ -343,10 +444,16 @@ export default {
         this.busy = false;
       }
     },
+    /**
+     * 写入翻译草稿，并立即应用当前单元格的校验规则。
+     * @param {string} value 输入的译文。
+     * @param {Object} record 当前编辑行。
+     * @param {Object} column 当前编辑列。
+     * @returns {Promise<void>} 校验完成后返回。
+     */
     async onCellInput(value, record, column) {
+      if (this.busy || !this.editableData[record.id]) return;
       onEditableCellInput(this, record.id, column.dataIndex, value);
-      // change 即校验，不必等失焦或行内 √ 才发现错误
-      if (!this.editableData[record.id]) return;
       await applyCell(this, record.id, column.dataIndex);
     },
     async onCellBlur(record, column) {
@@ -362,8 +469,13 @@ export default {
       this.pagination.current = pagination.current || 1;
       this.pagination.pageSize = pagination.pageSize || this.pagination.pageSize;
     },
+    /**
+     * 为顶层工作行创建独立的编辑草稿。
+     * @param {Object} record 表格传入的工作行。
+     * @returns {Promise<void>} 草稿初始化完成后返回。
+     */
     async startEditRow(record) {
-      if (this.editableData[record.id]) return;
+      if (this.busy || this.editableData[record.id]) return;
       await openSetEdit(record, this.editableTextColumns, this);
     },
     /**
@@ -390,38 +502,52 @@ export default {
       await this.startEditRow(record);
     },
     /**
-     * @param {Object} record
-     * @returns {Object}
+     * 校验并确认行内草稿，留待底部保存统一提交。
+     * @param {Object} record 当前编辑行。
+     * @returns {void}
      */
-    customRow(record) {
-      return {
-        onDblclick: (event) => this.handleRowDblclick(record, event),
-      };
-    },
     rowConfirm(record) {
-      confirmRow(this, record);
-    },
-    rowDiscard(record) {
-      discardRow(this, record);
+      if (!this.busy) confirmRow(this, record);
     },
     /**
-     * 从批量编辑工作表移除一行（不影响已选词条）。
-     * @param {Object} record
+     * 取消当前工作行的编辑草稿。
+     * @param {Object} record 当前编辑行。
+     * @returns {void}
      */
-    removeFromEdit(record) {
-      const id = record.id;
-      this.dataSource = this.dataSource.filter((r) => r.id !== id);
-      cancelEdit(this, id);
-      if (this.cellErrors?.[id]) delete this.cellErrors[id];
-      if (this.preTranslateSnapshot) {
-        this.preTranslateSnapshot = this.preTranslateSnapshot.filter(
-          (r) => r.id !== id
-        );
+    rowDiscard(record) {
+      if (this.busy) return;
+      discardRow(this, record);
+      this.retryFieldsById.delete(record.id);
+      for (const { id } of this.childrenById?.get(record.id) || []) {
+        delete this.cellErrors[id];
       }
     },
+    /**
+     * 将一条普通行或代表行及其组员移出本次编辑。
+     * @param {Object} record 被移出的顶层工作行。
+     * @returns {void}
+     */
+    removeFromEdit(record) {
+      if (this.busy) return;
+      const id = record.id;
+      this.dataSource = this.dataSource.filter((r) => r.id !== id);
+      const children = this.childrenById?.get(id) || [];
+      this.childrenById?.delete(id);
+      this.retryFieldsById.delete(id);
+      for (const memberId of [id, ...children.map((row) => row.id)]) {
+        cancelEdit(this, memberId);
+        delete this.cellErrors[memberId];
+        delete this.rules[memberId];
+      }
+    },
+    /**
+     * 关闭工作表并丢弃会话草稿。
+     * @param {void} none 无输入参数。
+     * @returns {void}
+     */
     onCancel() {
+      if (this.busy || this.deduplicateVisible || this.preTranslateFormVisible) return;
       cancelAll(this);
-      this.preTranslateFormVisible = false;
       this.$emit("update:visible", false);
       this.$emit("handleClose");
     },
@@ -442,28 +568,35 @@ export default {
      * @returns {Promise<void>} 保存流程完成后返回。
      */
     async onSave() {
-      if (isLoading()) return;
+      if (this.busy || this.deduplicateVisible || this.preTranslateFormVisible || isLoading()) return;
       this.busy = true;
       try {
-        const result = await withLoading(async () => save(this));
+        const result = await withLoading(() => save(this, {
+          childrenById: this.childrenById,
+          retryFieldsById: this.retryFieldsById,
+          originalRows: this.originalRows,
+        }));
+        if (this.childrenById) {
+          this.childrenById = result.childrenById;
+          this.retryFieldsById = result.retryFieldsById;
+        }
+        if (result.savedRecords.length) {
+          const savedById = new Map(result.savedRecords.map((row) => [row.id, row]));
+          this.originalRows = this.originalRows.map((row) => savedById.get(row.id) ?? row);
+        }
         if (!result.allPassed && !result.savedRecords.length) {
           this.revealFirstEditingRow();
           return;
         }
+        const allDone = result.remainingCount === 0 &&
+          result.failedCount === 0 && result.validationFailedCount === 0;
         this.$emit("saved", {
           savedRecords: result.savedRecords,
-          remainingIds: (result.remaining || []).map((r) => r.id),
-          allDone:
-            result.remainingCount === 0 &&
-            result.failedCount === 0 &&
-            result.validationFailedCount === 0,
+          remainingIds: result.remainingIds ?? result.remaining.map(({ id }) => id),
+          allDone,
         });
         this.$emit("refresh");
-        if (
-          result.remainingCount === 0 &&
-          result.failedCount === 0 &&
-          result.validationFailedCount === 0
-        ) {
+        if (allDone) {
           this.$emit("update:visible", false);
           this.$emit("handleClose");
         } else {
@@ -473,9 +606,19 @@ export default {
         this.busy = false;
       }
     },
+    /**
+     * 弹窗退场后释放本次编辑会话的数据。
+     * @param {void} none 无输入参数。
+     * @returns {void}
+     */
     onAfterClose() {
+      if (this.visible) return;
       cancelAll(this);
       this.dataSource = [];
+      this.originalRows = [];
+      this.childrenById = null;
+      this.retryFieldsById.clear();
+      this.deduplicateVisible = false;
       this.keyword = "";
       this.preTranslateFormVisible = false;
     },
@@ -504,10 +647,5 @@ export default {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.editable-row-operations {
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 </style>

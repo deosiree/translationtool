@@ -101,7 +101,7 @@ vi.mock('ant-design-vue', () => ({
   }
 }))
 
-describe('BackFillModal_v1_5 - 去重回填模态框 (v1.5版本)', () => {
+describe('BackFillModal_v1_5 - 聚合回填模态框 (v1.5版本)', () => {
   let wrapper
 
   afterEach(() => {

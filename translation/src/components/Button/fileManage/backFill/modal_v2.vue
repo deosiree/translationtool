@@ -25,8 +25,8 @@
           </div>
         </a-form-item>
 
-        <!-- 校验模式专用：去重前Excel（只有校验时才需要，用于和去重后Excel+映射文件生成的总文件比较） -->
-        <a-form-item v-if="formModel.enableValidate" label="去重前Excel" name="originExcel"
+        <!-- 校验模式专用：聚合前Excel（只有校验时才需要，用于和聚合后Excel+映射文件生成的总文件比较） -->
+        <a-form-item v-if="formModel.enableValidate" label="聚合前Excel" name="originExcel"
           :rules="[{ required: true, validator: validateOriginExcel }]">
           <a-upload name="file" :beforeUpload="beforeUpload" :accept="backFillAccept" :max-count="1"
             :fileList="formModel.originExcelList" @change="handleOriginExcelUpload" @remove="removeOriginExcel">
@@ -34,8 +34,8 @@
           </a-upload>
         </a-form-item>
 
-        <!-- 共同部分：去重后Excel（待回填文件） -->
-        <a-form-item label="去重后Excel" name="dedupExcel" :rules="[{ required: true, validator: validateBackFillFile }]">
+        <!-- 共同部分：聚合后Excel（待回填文件） -->
+        <a-form-item label="聚合后Excel" name="dedupExcel" :rules="[{ required: true, validator: validateBackFillFile }]">
           <a-upload name="file" :beforeUpload="beforeUpload" :accept="backFillAccept" :max-count="1"
             :fileList="formModel.backFillFileList" @change="handleBackFillUpload" @remove="removeBackFillFile">
             <a-button type="primary" size="small" @click="handleBackFillChooseClick">选择</a-button>
@@ -106,8 +106,8 @@
       <!-- 显示summary信息 -->
       <div v-if="validation.summary" style="margin-bottom: 16px;">
         <a-descriptions :column="2" bordered size="small">
-          <a-descriptions-item label="去重前行数">{{ validation.summary.totalOriginRows || 0 }}</a-descriptions-item>
-          <a-descriptions-item label="去重后行数">{{ validation.summary.totalDedupRows || 0 }}</a-descriptions-item>
+          <a-descriptions-item label="聚合前行数">{{ validation.summary.totalOriginRows || 0 }}</a-descriptions-item>
+          <a-descriptions-item label="聚合后行数">{{ validation.summary.totalDedupRows || 0 }}</a-descriptions-item>
           <a-descriptions-item label="受影响行数">{{ validation.summary.affectedRows || 0 }}</a-descriptions-item>
           <a-descriptions-item label="将更新单元格数">{{ validation.summary.willUpdateCells || 0 }}</a-descriptions-item>
         </a-descriptions>
@@ -361,7 +361,7 @@ export default {
     },
     modalTitle: {
       type: String,
-      default: "去重回填",
+      default: "聚合回填",
     },
     defaultAccept: {
       type: String,
@@ -379,8 +379,8 @@ export default {
         backFillFileList: [],
         importType: null, // 文件类型（csv/excel）
         // 新API通用字段（两种模式都需要）
-        originExcel: null,        // 去重前Excel
-        originExcelList: [],      // 去重前Excel文件列表
+        originExcel: null,        // 聚合前Excel
+        originExcelList: [],      // 聚合前Excel文件列表
         // 选项勾选框
         emptyStringAsValue: true,  // 导入空值
         failFast: false,          // 失败中止
@@ -597,7 +597,7 @@ export default {
     validateOriginExcel() {
       const file = this.formModel.originExcel;
       if (!file) {
-        return Promise.reject("请选择去重前Excel文件！");
+        return Promise.reject("请选择聚合前Excel文件！");
       }
       return this.validateFileExtension(file);
     },
@@ -655,7 +655,7 @@ export default {
               return; // 校验模式不继续执行后续逻辑
             } else {
               // updateTranslation 模式：使用统一更新函数
-              // 注意：更新接口不需要去重前Excel，后端只需要去重后Excel和映射文件就能回填
+              // 注意：更新接口不需要聚合前Excel，后端只需要聚合后Excel和映射文件就能回填
               // 使用updateEntryInfosUnified自动判断调用翻译更新接口还是通用更新接口
               // 将backfillFields（label格式）转换为value格式
               const backfillFields = this.formModel.backfillFields || [];
@@ -733,8 +733,8 @@ export default {
         };
 
         const result = await entryValidate_v2(
-          this.formModel.originExcel,                  // v2字段：originExcel（去重前Excel）
-          this.formModel.backFillFile,                 // v2字段：backFillFile（去重后Excel）
+          this.formModel.originExcel,                  // v2字段：originExcel（聚合前Excel）
+          this.formModel.backFillFile,                 // v2字段：backFillFile（聚合后Excel）
           this.needRelationFile ? this.formModel.relationFile : null, // mappingJson
           this.formModel.checkFields,                  // checkFields
           this.formModel.backfillFields,               // backfillFields

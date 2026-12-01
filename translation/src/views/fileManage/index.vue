@@ -1,7 +1,7 @@
 <template>
   <div ref="box" class="box">
     <a-tabs v-model:activeKey="activeKey" ref="tab" @change="changeTab">
-      <a-tab-pane key="filterExcel" tab="送翻去重">
+      <a-tab-pane key="filterExcel" tab="送翻聚合">
         <FilterExcel :boxHeight="boxHeight" />
       </a-tab-pane>
     </a-tabs>
