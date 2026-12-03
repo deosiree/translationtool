@@ -178,8 +178,17 @@
 
 ### 验收与停止点
 
-- [ ] 覆盖代表行未改仍同步非空译文、空值保留、代表主动清空、未改原文不传播及成员底板字段保留。
-- [ ] 覆盖成员自身校验、逐 ID 部分成功、响应遗漏、异常保留、等值跳过和无有效候选零请求。
-- [ ] 覆盖换代表后不编辑重试保持目标集合，以及新代表显式修改译文后只向剩余成员扩展该目标。
-- [ ] 聚焦与全量 Vitest、`npm -C translation run review`、`pnpm -C translation build` 及独立 diff 审查均有真实结果。
-- [ ] 推送并创建关联 #14 的 PR 后停在 HITL-2；本地真实 UI 验收留给用户审查阶段，不得标为已完成。
+- [x] 覆盖代表行未改仍同步非空译文、空值保留、代表主动清空、未改原文不传播及成员底板字段保留。
+- [x] 覆盖成员自身校验、逐 ID 部分成功、响应遗漏、异常保留、等值跳过和无有效候选零请求。
+- [x] 覆盖换代表后不编辑重试保持目标集合，以及新代表显式修改译文后只向剩余成员扩展该目标。
+- [x] 聚焦与全量 Vitest、`npm -C translation run review`、`pnpm -C translation build` 及独立 diff 审查均有真实结果。
+- [x] 已推送并创建关联 #14 的 PR，停在 HITL-2；本地真实 UI 验收留给用户审查阶段。
+
+### 验证结果与当前状态
+
+- 聚焦 Vitest：`useGroupedBatchSave.test.js`、`usePreTranslateEdit.test.js`、`createVersionModal.preTranslate.test.js`、`BatchEditTable.test.js` 共 70 项通过。
+- 全量 Vitest：100 个文件、1122 项通过。`npm -C translation run review`：扫描 257 个文件，通过。`pnpm -C translation build`：通过，带 Browserslist、Node 弃用和资源体积提示。
+- 受影响 JS 文件 ESLint：无错误、无警告。全仓 `translation lint` 运行但失败（35 errors、932 warnings）；批量编辑模态框的 `_pendingOk` 保留键错误在基线已存在。
+- 最终独立只读 diff 审查未发现 Critical/Major；建议的零候选陈旧错误已修复并复核。
+- 提交：`125cd926a778d98edbc73f23b21d2b8bf3d86e41`。PR：[ #15：聚合批量保存按非空代表译文收敛子行](https://github.com/deosiree/translationtool/pull/15)，目标 `develop`，`Closes #14`。PR 已开放；创建后读回时 CI 检查仍在运行。
+- 用户本地 UI / 浏览器实测：`not-run`，等待 HITL-2 人工审查。
