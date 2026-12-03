@@ -197,7 +197,7 @@ export default {
       dataSource: [],
       originalRows: [],
       childrenById: null,
-      retryFieldsById: new Map(),
+      retryTargetsById: new Map(),
       deduplicateVisible: false,
       editableData: {},
       rules: {},
@@ -287,7 +287,7 @@ export default {
       this.dataSource = cloneDeep(this.originalRows);
       this.preTranslateSnapshot = this.originalRows;
       this.childrenById = null;
-      this.retryFieldsById.clear();
+      this.retryTargetsById.clear();
       this.deduplicateVisible = false;
       this.preTranslateFormVisible = false;
       this.keyword = "";
@@ -517,7 +517,6 @@ export default {
     rowDiscard(record) {
       if (this.busy) return;
       discardRow(this, record);
-      this.retryFieldsById.delete(record.id);
       for (const { id } of this.childrenById?.get(record.id) || []) {
         delete this.cellErrors[id];
       }
@@ -533,7 +532,7 @@ export default {
       this.dataSource = this.dataSource.filter((r) => r.id !== id);
       const children = this.childrenById?.get(id) || [];
       this.childrenById?.delete(id);
-      this.retryFieldsById.delete(id);
+      this.retryTargetsById.delete(id);
       for (const memberId of [id, ...children.map((row) => row.id)]) {
         cancelEdit(this, memberId);
         delete this.cellErrors[memberId];
@@ -573,12 +572,12 @@ export default {
       try {
         const result = await withLoading(() => save(this, {
           childrenById: this.childrenById,
-          retryFieldsById: this.retryFieldsById,
+          retryTargetsById: this.retryTargetsById,
           originalRows: this.originalRows,
         }));
         if (this.childrenById) {
           this.childrenById = result.childrenById;
-          this.retryFieldsById = result.retryFieldsById;
+          this.retryTargetsById = result.retryTargetsById;
         }
         if (result.savedRecords.length) {
           const savedById = new Map(result.savedRecords.map((row) => [row.id, row]));
@@ -617,7 +616,7 @@ export default {
       this.dataSource = [];
       this.originalRows = [];
       this.childrenById = null;
-      this.retryFieldsById.clear();
+      this.retryTargetsById.clear();
       this.deduplicateVisible = false;
       this.keyword = "";
       this.preTranslateFormVisible = false;

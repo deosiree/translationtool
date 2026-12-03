@@ -44,50 +44,57 @@ export function commitRow(vm, row) {
 export function confirmRow(vm, row, translationFields = commonParam.langValList) {
   const editRow = vm.editableData?.[row.id];
   if (!editRow) return true;
-  const methods = getMethods(vm);
-  const entryText = editRow.entry ?? row.entry;
-  let ok = true;
-
+  const errors = validateTranslationFields(row, editRow, translationFields, vm);
   for (const col of translationFields) {
-    if (!(col in editRow) && row[col] == null) continue;
-    const value = col in editRow ? editRow[col] : row[col];
-    if (isBlankTranslation(value)) {
-      clearCellError(vm, row.id, col);
-      continue;
-    }
-    const err = checkTranslateSide({
-      entry: entryText,
-      translate: value,
-      maxLength: getMaxLength(row, vm, "foreignMaxByte"),
-      methods,
-    });
-    if (err) {
-      setCellError(vm, row.id, col, err);
-      ok = false;
-      continue;
-    }
-    clearCellError(vm, row.id, col);
+    if (errors[col]) setCellError(vm, row.id, col, errors[col]);
+    else clearCellError(vm, row.id, col);
   }
-
-  if (!ok) return false;
+  if (Object.keys(errors).length) return false;
   commitRow(vm, row);
   return true;
 }
 
 /**
+ * 按词条自身规则校验指定译文列，不修改编辑状态或单元格错误。
+ * @param {Object} record 成员自己的持久化词条。
+ * @param {Object} values 本轮候选字段值。
+ * @param {string[]} translationFields 需要校验的译文列。
+ * @param {Object} vm 当前校验规则与分类长度配置。
+ * @returns {Object<string,string>} 字段到错误文案的映射；空对象表示通过。
+ */
+export function validateTranslationFields(record, values, translationFields, vm) {
+  const methods = getMethods(vm);
+  const entryText = values.entry ?? record.entry;
+  const maxLength = getMaxLength(record, vm, "foreignMaxByte");
+  const errors = {};
+
+  for (const col of translationFields) {
+    const value = values[col];
+    if (isBlankTranslation(value)) continue;
+    const error = checkTranslateSide({
+      entry: entryText,
+      translate: value,
+      maxLength,
+      methods,
+    });
+    if (error) errors[col] = error;
+  }
+  return errors;
+}
+
+/**
  * 对所有仍在 editableData 的行执行与 √ 相同的本地确认。
  * @param {Object} vm 当前保存的工作表状态。
- * @param {Set} [validationFailedIds] 已校验失败且保留在工作表的行 ID。
  * @returns {boolean} 是否全部通过校验。
  */
-export function confirmAll(vm, validationFailedIds) {
+export function confirmAll(vm) {
   const ids = Object.keys(vm.editableData || {});
   const rowsById = new Map((vm.dataSource || []).map((row) => [String(row.id), row]));
   let allOk = true;
   for (const id of ids) {
     const row = rowsById.get(id);
     if (!row) continue;
-    if (validationFailedIds?.has(row.id) || !confirmRow(vm, row)) allOk = false;
+    if (!confirmRow(vm, row)) allOk = false;
   }
   return allOk;
 }
@@ -112,6 +119,49 @@ function mergeEditableOntoRecord(record, editRow) {
  */
 export function getChangedSaveFields(before, effective, fields) {
   return fields.filter((col) => (effective[col] ?? "") !== (before?.[col] ?? ""));
+}
+
+/**
+ * 提交逐 ID 更新并只把接口明确确认成功的成员归为已保存。
+ * @param {Object[]} records 已按成员 ID 构造的完整候选词条。
+ * @param {Object} [options] 请求选项。
+ * @param {string} [options.notes] 更新原因。
+ * @returns {Promise<{savedRecords:Object[],failedRecords:Object[],failureReasons:Map,error:Error|null}>} 提交回执。
+ */
+export async function commitBatchEntries(records, { notes = EDIT_NOTES } = {}) {
+  if (!records.length) {
+    return {
+      savedRecords: [],
+      failedRecords: [],
+      failureReasons: new Map(),
+      error: null,
+    };
+  }
+
+  try {
+    const response = await updateEntryInfoList(records, { notes });
+    const { successIds, failed } = partitionBatchUpdateResults(response);
+    const successIdSet = new Set(successIds);
+    const savedRecords = records.filter((record) => successIdSet.has(record.id));
+    const savedIdSet = new Set(savedRecords.map(({ id }) => id));
+    const failureReasons = new Map(failed.map(({ id, message }) => [id, message]));
+    const failedRecords = records.filter((record) => !savedIdSet.has(record.id));
+
+    for (const record of failedRecords) {
+      if (!failureReasons.has(record.id)) {
+        failureReasons.set(record.id, "响应未确认保存成功");
+      }
+    }
+
+    return { savedRecords, failedRecords, failureReasons, error: null };
+  } catch (error) {
+    return {
+      savedRecords: [],
+      failedRecords: records,
+      failureReasons: new Map(),
+      error,
+    };
+  }
 }
 
 /**
@@ -149,7 +199,6 @@ async function rehydrateFailedRow(vm, record, before, effective) {
  * @param {Object[]} [options.snapshot] - 对比改动用快照
  * @param {boolean} [options.removeOnSuccess=false] - 成功行是否从 remaining 剔除（预翻译处理表）
  * @param {boolean} [options.allowPartialValidation=false] - 校验失败时是否仍提交通过校验的变更行
- * @param {Set} [options.validationFailedIds] - 已校验失败、无需再确认的行 ID
  * @param {(ctx: {savedRecords:Object[],successIdSet:Set,remaining:Object[]}) => void} [options.onSync]
  * @returns {Promise<{allPassed:boolean,savedRecords:Object[],failedCount:number,validationFailedCount:number,remaining:Object[],remainingCount:number}>}
  */
@@ -159,7 +208,6 @@ export async function runSaveFlow(vm, options = {}) {
     snapshot = null,
     removeOnSuccess = false,
     allowPartialValidation = false,
-    validationFailedIds,
     onSync = null,
   } = options;
 
@@ -179,7 +227,7 @@ export async function runSaveFlow(vm, options = {}) {
     }
   }
 
-  const allPassed = confirmAll(vm, validationFailedIds);
+  const allPassed = confirmAll(vm);
   const validationFailedCount = allPassed
     ? 0
     : Object.keys(vm.editableData || {}).length;
@@ -220,16 +268,14 @@ export async function runSaveFlow(vm, options = {}) {
     };
   }
 
-  let res;
-  try {
-    res = await updateEntryInfoList(
-      pendingPayloads.map((item) => item.effective),
-      { notes }
-    );
-  } catch (err) {
+  const commitResult = await commitBatchEntries(
+    pendingPayloads.map(({ effective }) => effective),
+    { notes }
+  );
+  if (commitResult.error) {
     notification.error({
       message: "保存失败",
-      description: err?.message || String(err),
+      description: commitResult.error?.message || String(commitResult.error),
       duration: 0,
     });
     for (const { record, effective } of pendingPayloads) {
@@ -243,21 +289,16 @@ export async function runSaveFlow(vm, options = {}) {
     return {
       allPassed,
       savedRecords: [],
-      failedCount: pendingPayloads.length,
+      failedCount: commitResult.failedRecords.length,
       validationFailedCount,
       remaining: vm.dataSource || [],
       remainingCount: (vm.dataSource || []).length,
     };
   }
 
-  const { successIds, failed } = partitionBatchUpdateResults(res);
-  const confirmedIds = new Set(successIds);
-  const savedRecords = pendingPayloads
-    .filter((item) => confirmedIds.has(item.record.id))
-    .map((item) => item.effective);
+  const { savedRecords, failedRecords, failureReasons } = commitResult;
   const successIdSet = new Set(savedRecords.map(({ id }) => id));
-  const failedCount = pendingPayloads.length - savedRecords.length;
-  const failureReasons = new Map(failed.map(({ id, message }) => [id, message]));
+  const failedCount = failedRecords.length;
 
   for (const { record, effective } of pendingPayloads) {
     if (successIdSet.has(record.id)) {

@@ -75,10 +75,12 @@ function mockSaveResult(successIds, failedIds = []) {
 beforeEach(() => request.mockReset())
 
 describe('批量编辑去重保存', () => {
-  it('只扩展代表行变化的语种，使用各原词条完整字段，并跳过已等值的成员', async () => {
+  it('代表行自身变化与子行收敛均以各原词条为底板并跳过等值成员', async () => {
     const representative = entry('representative', { groupCount: 3 })
-    const child = entry('child', { entry: '子项原文', english: 'child old', children: null })
-    const alreadyEqual = entry('equal', { english: 'common' })
+    const child = entry('child', {
+      entry: '子项原文', english: 'child old', russian: representative.russian, children: null,
+    })
+    const alreadyEqual = entry('equal', { english: 'common', russian: representative.russian })
     const removed = entry('removed')
     const vm = createVm([{ ...representative, english: 'common', groupCount: 3 }])
     const childWork = { ...child, children: undefined, russian: '行内已确认俄文', index: 2 }
@@ -113,9 +115,99 @@ describe('批量编辑去重保存', () => {
     expect(child.english).toBe('child old')
   })
 
+  it('代表行未改时仍收敛非空译文，只提交不一致成员并重试失败成员', async () => {
+    const representative = entry('representative', { english: 'shared', russian: 'общий' })
+    const divergent = entry('divergent', { english: 'old', russian: 'общий' })
+    const failed = entry('failed', { english: 'older', russian: 'общий' })
+    const equal = entry('equal', { english: 'shared', russian: 'общий' })
+    const originalRows = [representative, divergent, failed, equal]
+    const vm = createVm([{ ...representative }])
+    mockSaveResult(['divergent'], ['failed'])
+
+    const result = await save(vm, {
+      childrenById: new Map([[representative.id, [divergent, failed, equal]]]),
+      originalRows,
+    })
+
+    expect(request.mock.calls[0][0].data).toEqual([
+      { ...divergent, english: 'shared' },
+      { ...failed, english: 'shared' },
+    ])
+    expect(result.savedRecords).toEqual([{ ...divergent, english: 'shared' }])
+    expect(result.remainingIds).toEqual(['failed'])
+    expect(vm.dataSource.map(({ id }) => id)).toEqual(['failed'])
+
+    mockSaveResult(['failed'])
+    const retry = await save(vm, {
+      childrenById: result.childrenById,
+      retryTargetsById: result.retryTargetsById,
+      originalRows,
+    })
+
+    expect(request.mock.calls[1][0].data).toEqual([{ ...failed, english: 'shared' }])
+    expect(retry.remainingIds).toEqual([])
+  })
+
+  it.each(['', null, undefined, '   '])('代表译文为空白（%j）时保留子行译文', async (blankValue) => {
+    const representative = entry('representative', { english: 'shared', russian: blankValue })
+    const child = entry('child', { english: 'shared', russian: '子行已有俄文' })
+    const vm = createVm([{ ...representative }])
+
+    const result = await save(vm, {
+      childrenById: new Map([[representative.id, [child]]]),
+      originalRows: [representative, child],
+    })
+
+    expect(request).not.toHaveBeenCalled()
+    expect(result.remainingIds).toEqual(['representative', 'child'])
+    expect(child.russian).toBe('子行已有俄文')
+  })
+
+  it('代表行主动清空译文只清空代表行，子行保留自己的译文', async () => {
+    const representative = entry('representative', { english: 'old', russian: 'old-ru' })
+    const child = entry('child', { english: 'old', russian: 'child-ru' })
+    const vm = createVm([{ ...representative, english: 'new', russian: '' }])
+    mockSaveResult(['representative', 'child'])
+
+    const result = await save(vm, {
+      childrenById: new Map([[representative.id, [child]]]),
+      originalRows: [representative, child],
+    })
+
+    expect(request.mock.calls[0][0].data).toEqual([
+      { ...representative, english: 'new', russian: '' },
+      { ...child, english: 'new' },
+    ])
+    expect(result.savedRecords[1].russian).toBe('child-ru')
+  })
+
+  it('代表行明确修改原文时才将原文目标传播给子行', async () => {
+    const representative = entry('representative', {
+      entry: '旧原文', english: '', russian: '',
+    })
+    const child = entry('child', {
+      entry: '子行旧原文', english: '', russian: '',
+    })
+    const vm = createVm([{ ...representative, entry: '新原文' }])
+    mockSaveResult(['representative', 'child'])
+
+    const result = await save(vm, {
+      childrenById: new Map([[representative.id, [child]]]),
+      originalRows: [representative, child],
+    })
+
+    expect(request.mock.calls[0][0].data).toEqual([
+      { ...representative, entry: '新原文' },
+      { ...child, entry: '新原文' },
+    ])
+    expect(result.remainingIds).toEqual([])
+  })
+
   it('仅子行有去重前的独立草稿时，不提交任何词条', async () => {
     const representative = entry('representative')
-    const child = entry('child', { english: 'child old' })
+    const child = entry('child', {
+      english: representative.english, russian: representative.russian,
+    })
     const vm = createVm([{ ...representative }])
     const childWork = { ...child }
     await openSetEdit(childWork, ['russian'], vm)
@@ -192,7 +284,7 @@ describe('批量编辑去重保存', () => {
 
     const retry = await save(vm, {
       childrenById: result.childrenById,
-      retryFieldsById: result.retryFieldsById,
+      retryTargetsById: result.retryTargetsById,
       originalRows,
     })
 
@@ -214,8 +306,8 @@ describe('批量编辑去重保存', () => {
     expect(vm.cellErrors).toEqual({})
   })
 
-  it('未改的旧译文不阻塞其他语种的保存', async () => {
-    const representative = entry('representative', { russian: 'ok', maxLength: 5 })
+  it('代表行空译文保留子行旧译文，避免触发无关字段校验', async () => {
+    const representative = entry('representative', { russian: '', maxLength: 5 })
     const child = entry('child', { russian: 'already too long', maxLength: 5 })
     const vm = createVm([{ ...representative, english: 'new' }], ['toLong'])
     mockSaveResult(['representative', 'child'])
@@ -233,9 +325,11 @@ describe('批量编辑去重保存', () => {
 
   it('请求异常保留已尝试行的草稿，原样保留未尝试的组', async () => {
     const representative = entry('representative')
-    const child = entry('child')
+    const child = entry('child', { russian: representative.russian })
     const untouched = entry('untouched')
-    const untouchedChild = entry('untouched-child')
+    const untouchedChild = entry('untouched-child', {
+      english: untouched.english, russian: untouched.russian,
+    })
     const vm = createVm([{ ...representative, english: 'new' }, { ...untouched }])
     const untouchedWork = { ...untouchedChild }
     const originalRows = [representative, child, untouched, untouchedChild]
@@ -298,7 +392,7 @@ describe('批量编辑去重保存', () => {
     mockSaveResult(['child', 'second-child'])
     await save(vm, {
       childrenById: result.childrenById,
-      retryFieldsById: result.retryFieldsById,
+      retryTargetsById: result.retryTargetsById,
       originalRows,
     })
 
@@ -309,10 +403,95 @@ describe('批量编辑去重保存', () => {
     expect(vm.dataSource).toEqual([])
   })
 
+  it('换代表后未编辑重试不扩散其他旧译文，显式新编辑才增加收敛目标', async () => {
+    const representative = entry('representative', { english: 'shared', russian: '' })
+    const firstChild = entry('first-child', {
+      english: 'old first', russian: '俄文一',
+    })
+    const secondChild = entry('second-child', {
+      english: 'old second', russian: '俄文二',
+    })
+    const originalRows = [representative, firstChild, secondChild]
+    const vm = createVm([{ ...representative }])
+    mockSaveResult([], [firstChild.id, secondChild.id])
+
+    const first = await save(vm, {
+      childrenById: new Map([[representative.id, [firstChild, secondChild]]]),
+      originalRows,
+    })
+
+    expect(first.retryTargetsById.get(firstChild.id)).toEqual({ english: 'shared' })
+    expect(vm.dataSource.map(({ id }) => id)).toEqual([firstChild.id])
+
+    mockSaveResult([], [firstChild.id, secondChild.id])
+    const retry = await save(vm, {
+      childrenById: first.childrenById,
+      retryTargetsById: first.retryTargetsById,
+      originalRows,
+    })
+
+    expect(request.mock.calls[1][0].data).toEqual([
+      { ...firstChild, english: 'shared' },
+      { ...secondChild, english: 'shared' },
+    ])
+    expect(request.mock.calls[1][0].data[1].russian).toBe('俄文二')
+
+    vm.editableData[firstChild.id].russian = '新俄文'
+    mockSaveResult([firstChild.id, secondChild.id])
+    await save(vm, {
+      childrenById: retry.childrenById,
+      retryTargetsById: retry.retryTargetsById,
+      originalRows,
+    })
+
+    expect(request.mock.lastCall[0].data).toEqual([
+      { ...firstChild, english: 'shared', russian: '新俄文' },
+      { ...secondChild, english: 'shared', russian: '新俄文' },
+    ])
+    expect(vm.dataSource).toEqual([])
+  })
+
+  it('撤回失败目标后零候选保存会清理组内陈旧校验错误和目标值', async () => {
+    const representative = entry('representative', {
+      english: 'too long', russian: '',
+    })
+    const firstChild = entry('first-child', {
+      english: 'one', russian: '', maxLength: 2,
+    })
+    const secondChild = entry('second-child', {
+      english: 'two', russian: '', maxLength: 2,
+    })
+    const originalRows = [representative, firstChild, secondChild]
+    const vm = createVm([{ ...representative }], ['toLong'])
+
+    const first = await save(vm, {
+      childrenById: new Map([[representative.id, [firstChild, secondChild]]]),
+      originalRows,
+    })
+
+    expect(request).not.toHaveBeenCalled()
+    expect(vm.cellErrors[firstChild.id].english).toContain('允许最大字符数为2')
+    expect(vm.cellErrors[secondChild.id].english).toContain('允许最大字符数为2')
+    expect(first.retryTargetsById.get(firstChild.id)).toEqual({ english: 'too long' })
+
+    vm.editableData[firstChild.id].english = 'one'
+    const retry = await save(vm, {
+      childrenById: first.childrenById,
+      retryTargetsById: first.retryTargetsById,
+      originalRows,
+    })
+
+    expect(request).not.toHaveBeenCalled()
+    expect(retry.retryTargetsById.get(firstChild.id)).toEqual({})
+    expect(vm.cellErrors).toEqual({})
+    expect(vm.editableData).toEqual({})
+    expect(retry.remainingIds).toEqual([firstChild.id, secondChild.id])
+  })
+
   it('没有实际改动时不发请求，保留原组和成员', async () => {
-    const representative = entry('representative', { english: null })
-    const child = entry('child', { english: '' })
-    const vm = createVm([{ ...representative, english: '' }])
+    const representative = entry('representative', { english: null, russian: null })
+    const child = entry('child', { english: '', russian: '' })
+    const vm = createVm([{ ...representative, english: '', russian: '' }])
     const childrenById = new Map([['representative', [{ ...child }]]])
 
     const result = await save(vm, { childrenById, originalRows: [representative, child] })
@@ -343,7 +522,7 @@ describe('批量编辑去重保存', () => {
 describe('批量编辑去重预翻译', () => {
   it('重复预翻译已写回工作行的译文时，仍向接口请求目标语种的新译文', async () => {
     const representative = entry('representative', { english: '' })
-    const child = entry('child', { english: '' })
+    const child = entry('child', { english: '', russian: representative.russian })
     const vm = createVm([{ ...representative, children: [child], index: 1 }])
     const config = { language: ['英文'], priority: 'shuyuku', grouped: true }
     request.mockImplementationOnce(async ({ data }) => ({
