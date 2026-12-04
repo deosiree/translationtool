@@ -1,0 +1,22 @@
+执行命令：
+pwsh -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Push -Execute
+
+脚本结果：
+GitLab develop 已读回：06e14d8022f13fde9e6f87ca04b5deca9a6911fd
+exit=0
+
+独立远端读回命令：
+git ls-remote origin refs/heads/develop
+git ls-remote upstream refs/heads/develop refs/heads/ups-dev
+
+独立远端读回结果：
+499b452f5a60d1ee0903aa6bd6bc45b25fc34c1a refs/heads/develop (GitHub origin)
+06e14d8022f13fde9e6f87ca04b5deca9a6911fd refs/heads/develop (GitLab upstream)
+GitLab upstream 没有 refs/heads/ups-dev。
+
+GitLab 目标分支属性：
+glab api 'projects/94/repository/branches/develop' -> protected=false, can_push=true
+
+树核对：
+git diff --exit-code upstream/develop refs/heads/ups-dev -> exit=0
+git diff --exit-code upstream/develop refs/heads/ups-dev -- translationtoolservice terminology-agent -> exit=0

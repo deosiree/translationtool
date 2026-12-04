@@ -1,0 +1,16 @@
+translationtoolservice/src/main/java/com/shr/translationtoolservice/controller/EntryInfoController.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/controller/I18SeverController.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/dao/EntryInfoMapper.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/entity/vo/EntryInfoReplicateCheckVO.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/EntryStorageService.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/EntryTempService.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/entry/BatchInsertEntryHandler.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/impl/EntryInfoServiceImpl.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/impl/EntryStorageServiceImpl.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/impl/EntryTempServiceImpl.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/impl/I18nServiceImpl.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/impl/TranslationStorageServiceImpl.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/service/processor/EntryImportProcessor.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/util/DiUtils.java
+translationtoolservice/src/main/java/com/shr/translationtoolservice/util/EntryUtils.java
+translationtoolservice/src/main/resources/mapper/EntryInfoMapper.xml
