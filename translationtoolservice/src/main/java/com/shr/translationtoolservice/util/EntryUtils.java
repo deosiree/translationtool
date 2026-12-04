@@ -6,6 +6,7 @@ import com.shr.translationtoolservice.entity.ConstantInterface;
 import com.shr.translationtoolservice.entity.EntryInfoEntity;
 import com.shr.translationtoolservice.entity.KeyDifference;
 import com.shr.translationtoolservice.entity.TaskInfoEntity;
+import com.shr.translationtoolservice.entity.vo.EntryInfoEntityQO;
 import com.shr.translationtoolservice.entity.vo.EntryInfoReplicateCheckVO;
 import com.shr.translationtoolservice.entity.vo.ValueDifferenceVO;
 import com.shr.translationtoolservice.service.entry.BatchInsertEntryHandler;
@@ -26,7 +27,6 @@ import org.springframework.util.CollectionUtils;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +34,6 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -60,53 +59,19 @@ public class EntryUtils {
 
     @Autowired
     private EntryProcessUtils entryProcessUtils;
-    public void caseExistEntry(List<EntryInfoEntity> newEntry, String taskID) {
 
-
-    TaskInfoEntity taskInfoEntity = taskInfoMapper.getTaskEntityByTaskID(taskID);
-
-    //  ProductTableEntity productTableEntity = productTableMapper.getTableInfoByProductId(taskInfoEntity.getProductId());
-    String productTableName = "t_entry_info";
-
-    for (EntryInfoEntity entryInfoEntity : newEntry) {
-        if (!CollectionUtils.isEmpty(entryInfoEntity.getChildren())) {
-            caseExistEntry(entryInfoEntity.getChildren(), taskID);
-        }
-        // entryTempEntityQueryWrapper.eq("entry_version",entryTempEntity.getEntryVersion());
-
-
-        List<EntryInfoEntity> entryEntities = entryInfoMapper.getExistEntryList(productTableName, entryInfoEntity, taskInfoEntity.getProductId());
-
-
-
-        if (CollectionUtils.isEmpty(entryEntities)) {
-            //创建新翻译
-            entryInfoEntity.setIsExist(0);
-            entryInfoEntity.setEntryVersion(1);
-            entryInfoEntity.setEntryVersionID(commonUtils.getUUID());
-        } else {
-            entryInfoEntity.setIsExist(1);
-            entryInfoEntity.setEntryVersion(entryEntities.stream().max(Comparator.comparing(EntryInfoEntity::getEntryVersion)).get().getEntryVersion());
-            entryInfoEntity.setEntryVersionID(entryEntities.get(0).getEntryVersionID());
-        }
-    }
-
-}
-
+    /* getEntrysourceListByClassfy使用, 暂时不改 */
     public void caseNewEntry(List<EntryInfoEntity> exportEntry, String taskID,ArrayList<EntryInfoEntity> newEntry ) {
 
 
         TaskInfoEntity taskInfoEntity = taskInfoMapper.getTaskEntityByTaskID(taskID);
 
-        //  ProductTableEntity productTableEntity = productTableMapper.getTableInfoByProductId(taskInfoEntity.getProductId());
         String productTableName = "t_entry_info";
 
         for (EntryInfoEntity entryInfoEntity : exportEntry) {
             if (!CollectionUtils.isEmpty(entryInfoEntity.getChildren())) {
                 caseNewEntry(entryInfoEntity.getChildren(), taskID,newEntry);
             }
-            // entryTempEntityQueryWrapper.eq("entry_version",entryTempEntity.getEntryVersion());
-
 
             List<EntryInfoEntity> entryEntities = entryInfoMapper.getExistEntryList(productTableName, entryInfoEntity, taskInfoEntity.getProductId());
 
@@ -124,54 +89,6 @@ public class EntryUtils {
     }
 
     /**
-     * 检查当前这批词条是否与库中某一个任务下的词条是否存在重复, 并利用{@link CheckExistEntryConsumer}的相关方法对重复的和不重复的词条进行处理
-     * 检查当前这批词条是否与库中某一个产品下的词条是否存在重复, 并利用{@link CheckExistEntryConsumer}的相关方法对重复的和不重复的词条进行处理
-     * 检查当前这批词条是否与库中的词条是否存在重复, 并利用{@link CheckExistEntryConsumer}的相关方法对重复的和不重复的词条进行处理
-     * @param entryInfoEntities
-     * @param productID 如果填写, 则检查当前这批词条是否与库中某一个产品下的词条是否存在重复
-     * @param taskID 如果填写, 则检查当前这批词条是否与库中某一个任务下的词条是否存在重复
-     * @param consumer 对重复的和不重复的词条进行后处理的类
-     */
-    @Transactional
-    protected void caseExistEntry(List<EntryInfoEntity> entryInfoEntities, String productID,String taskID,CheckExistEntryConsumer consumer){
-        if(consumer == null){
-            return ;
-        }
-        Map<EntryInfoReplicateCheckVO,List<EntryInfoEntity>> entryInfosGroup = new HashMap<>();
-        Set<EntryInfoReplicateCheckVO> entryInfoReplicateCheckVOs = new HashSet<>();
-        for(EntryInfoEntity t : entryInfoEntities){
-            EntryInfoReplicateCheckVO entryInfoReplicateCheckVO = EntryInfoReplicateCheckVO.convertFrom(t);
-            /* 将词条分配到对应的组 */
-            List<EntryInfoEntity> entryInfos = entryInfosGroup.get(entryInfoReplicateCheckVO);
-            entryInfoReplicateCheckVOs.add(entryInfoReplicateCheckVO);
-            if(entryInfos == null){
-                entryInfos = new ArrayList<>();
-                entryInfos.add(t);
-                entryInfosGroup.put(entryInfoReplicateCheckVO, entryInfos); // 必须所有属性都设定好在存入map或set，否则hash，equals方法存在问题
-            }else{
-                entryInfos.add(t);
-            }
-        }
-
-        Set<EntryInfoReplicateCheckVO> replicatedExists = entryInfoMapper.newGetEntryInfoExists(entryInfoReplicateCheckVOs,productID,taskID);   // 这个底层逻辑还有点不同，无法直接给workbench使用
-        List<EntryInfoEntity> exitEntryInfos = new ArrayList<>();
-        List<EntryInfoEntity> notExistEntryInfos = new ArrayList<>();
-
-        for(Map.Entry<EntryInfoReplicateCheckVO,List<EntryInfoEntity>> entryInfo : entryInfosGroup.entrySet()){
-            EntryInfoReplicateCheckVO checkVO = entryInfo.getKey();
-            if(replicatedExists.contains(checkVO)){
-                /* 存在 */
-                exitEntryInfos.addAll(entryInfo.getValue());
-            }else{
-                notExistEntryInfos.addAll(entryInfo.getValue());
-            }
-        }
-        consumer.processExistEntry(exitEntryInfos);
-        consumer.processNotExistEntry(notExistEntryInfos);
-        return;
-    }
-
-    /**
      * 判断当前的entryInfoEntitiy是否与库中对应任务中的词条重复,利用{@link EntryInfoMapper#newGetEntryInfoExists(Set, String, String)}实现;
      * 如果重复，给当前的entryInfoEntitiy添加相关默认属性{@link EntryInfoEntity#setIsExist(Integer)},{@link EntryInfoEntity#setEntryVersion(Integer)},{@link EntryInfoEntity#setEntryVersionID(String)}
      * 默认entryInfoEntities没有子节点,即{@link EntryInfoEntity#getChildren()}内部为空
@@ -179,49 +96,52 @@ public class EntryUtils {
      * @param taskInfoEntity
      */
     @Transactional
-    protected void caseExistEntry(List<EntryInfoEntity> entryInfoEntities, TaskInfoEntity taskInfoEntity) {
-        
-        Map<EntryInfoReplicateCheckVO,List<EntryInfoEntity>> entryInfosGroup = new HashMap<>();
-        Set<EntryInfoReplicateCheckVO> entryInfoReplicateCheckVOs = new HashSet<>();
-        for(EntryInfoEntity t : entryInfoEntities){
-            EntryInfoReplicateCheckVO entryInfoReplicateCheckVO = EntryInfoReplicateCheckVO.convertFrom(t);
-            /* 将词条分配到对应的组 */
-            List<EntryInfoEntity> entryInfos = entryInfosGroup.get(entryInfoReplicateCheckVO);
-            entryInfoReplicateCheckVOs.add(entryInfoReplicateCheckVO);
-            if(entryInfos == null){
-                entryInfos = new ArrayList<>();
-                entryInfos.add(t);
-                entryInfosGroup.put(entryInfoReplicateCheckVO, entryInfos); // 必须所有属性都设定好在存入map或set，否则hash，equals方法存在问题
+    public void caseExistEntry(Collection<EntryInfoEntity> entryInfoEntities, TaskInfoEntity taskInfoEntity) {
+        if(entryInfoEntities == null || entryInfoEntities.isEmpty()){
+            return;
+        }
+
+        String productID = taskInfoEntity.getProductId();
+        Set<String> productIDs = new HashSet<>();
+        productIDs.add(productID);
+        EntryInfoEntityQO entryInfoEntityQO = new EntryInfoEntityQO();
+        Set<String> entryIDs = (productID != null && !productID.isEmpty()) ? entryInfoMapper.selectEntryInfoIDsByEntryTransConditions(entryInfoEntityQO, null, productIDs, null, null, null, -1,-1) : new HashSet<>();
+        /* 现阶段的产品中的词条 */
+        List<EntryInfoEntity> entryInfosOnProduct = !entryIDs.isEmpty() ? entryInfoMapper.getEntryByIDs(entryIDs) : new ArrayList<>();
+
+        Map<EntryInfoReplicateCheckVO, List<EntryInfoEntity>> entryInfosONDB = entryInfosOnProduct.stream().collect(Collectors.groupingBy((entry)->{
+            return EntryInfoReplicateCheckVO.convertFrom(entry);
+        }));
+
+        Map<EntryInfoReplicateCheckVO, List<EntryInfoEntity>> entryInfos = entryInfoEntities.stream().collect(Collectors.groupingBy((entry)->{
+            return EntryInfoReplicateCheckVO.convertFrom(entry);
+        }));
+        entryInfos.forEach((checkVO, entryInfoList)->{
+            if(entryInfosONDB.containsKey(checkVO)){
+
+                List<EntryInfoEntity> entryInfoListOnDB = entryInfosONDB.get(checkVO);
+                Integer maxVersion = entryInfoListOnDB.stream().max(Comparator.comparing(EntryInfoEntity::getEntryVersion)).get().getEntryVersion();
+                entryInfoList.stream().forEach((entryInfo)->{
+
+                    entryInfo.setIsExist(1);
+                    entryInfo.setEntryVersion(maxVersion);
+                    entryInfo.setEntryVersionID(entryInfoListOnDB.get(0).getEntryVersionID());
+    
+                });
             }else{
-                entryInfos.add(t);
+                entryInfoList.stream().forEach((entryInfo)->{
+ 
+                    entryInfo.setIsExist(0);
+                    entryInfo.setEntryVersionID(commonUtils.getUUID());
+                    entryInfo.setEntryVersion(1);
+ 
+                });
+                
+
             }
+        });
 
-            /* 设定默认值，如果发现存在，再后面修改 */
-            t.setIsExist(0);
-            t.setEntryVersion(1);
-            t.setEntryVersionID(commonUtils.getUUID());
-        }
-        
-        Set<EntryInfoReplicateCheckVO> replicatedExists = entryInfoMapper.newGetEntryInfoExists(entryInfoReplicateCheckVOs,null,taskInfoEntity.getId());
-        for(EntryInfoReplicateCheckVO checkVO : replicatedExists){
-            List<EntryInfoEntity> entryList = entryInfosGroup.get(checkVO);
-            if(entryList == null){
-                log.warn("警告,没有找到对应的词条, 重复校验时各字段信息为: " + checkVO.toString());
-                continue;
-            }
-            String entryVersionID = checkVO.getEntryInfoIDsForMaxEntryVersion().isEmpty() ? "" : checkVO.getEntryInfoIDsForMaxEntryVersion().get(0);
-            entryList.stream().forEach(new Consumer<EntryInfoEntity>() {
 
-                @Override
-                public void accept(EntryInfoEntity t) {
-                    t.setEntryVersion(Integer.parseInt(checkVO.getMaxEntryVersion()) + 1);
-                    t.setIsExist(1);
-                    t.setEntryVersionID(entryVersionID);
-
-                }
-            });
-
-        }
         return;
 
     }
@@ -234,6 +154,7 @@ public class EntryUtils {
      * @param taskInfoEntity
      * @param executor
      */
+    @Deprecated
     @Transactional
     public void caseExistEntry(List<EntryInfoEntity> entryInfoEntities, TaskInfoEntity taskInfoEntity,ThreadPoolExecutor executor) {
         int batchSize = 10;

@@ -138,7 +138,7 @@ public class TranslationStorageServiceImpl implements TranslationStorageService{
 
                     Object transID = getTransIDMethod.invoke(updateEntryInfoTemplate);
                     if(transID == null){
-                        log.error("翻译ID为空, 请检查代码");
+
                         return;
                     }
                     String transIDStr = String.valueOf(transID);
@@ -272,10 +272,11 @@ public class TranslationStorageServiceImpl implements TranslationStorageService{
                 String setTransIDMethodName = SET_TRANS_ID_METHOD_MAP.get(transType);
                 try {
                     Method getTransIDMethod = clazz.getMethod(getTransIDMethodName);
-                    String transID = String.valueOf(getTransIDMethod.invoke(entry));
+                    Object transIDObjectValue = getTransIDMethod.invoke(entry);
+
                     Method setTransIDMethod = clazz.getMethod(setTransIDMethodName, String.class);
 
-                    setTransIDMethodValueMap.put(setTransIDMethod,transID);
+                    setTransIDMethodValueMap.put(setTransIDMethod,transIDObjectValue);
                     
                 } catch(Exception e){
                     throw new RuntimeException(e);

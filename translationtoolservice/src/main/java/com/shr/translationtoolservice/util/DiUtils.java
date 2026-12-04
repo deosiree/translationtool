@@ -276,7 +276,12 @@ public class DiUtils {
         List<EntryInfoEntity> list = result.getResult();
         List<String> exceptionList = result.getExceptionMessage();
         Map<Exception,Set<String>> exceptionCollection = result.getExceptionCollection();
-        
+        Set<String> filteredDICFileSet = new HashSet<>();   // 不需要考虑的dic文件
+        filteredDICFileSet.add("pt/graph_entry");
+        filteredDICFileSet.add("pt/manager_base_api");
+        filteredDICFileSet.add("pt/gui_integrate");
+        filteredDICFileSet.add("pt/gui_console");
+        filteredDICFileSet.add("pt/errorcode");
         if (CollectionUtils.isEmpty(difileSet)) {
             return result;
         }
@@ -293,6 +298,10 @@ public class DiUtils {
             }else {
                 dicName = dic;
             }
+            if(filteredDICFileSet.contains(dicName)){
+                continue;
+            }
+
             headerParameters.put("dictionary", dicName);
             String dicName1 =dicName;
             log.info("getDiEntry: " + i18nUrl + ConstantInterface.IMPORT_DICTIONARY + " fileName : " + dicName);
