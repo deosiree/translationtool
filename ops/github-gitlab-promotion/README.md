@@ -87,3 +87,5 @@ git ls-remote upstream refs/heads/develop
 本次初始执行记录见 [runs/2026-12-04.md](runs/2026-12-04.md)，GitHub 相对共同基点的 154 条路径快照见 [runs/2026-12-04-origin-paths.txt](runs/2026-12-04-origin-paths.txt)。
 
 脚本预演原始输出见 [runs/2026-12-04-preview.txt](runs/2026-12-04-preview.txt)。
+
+推送前未写入的最终校验输出见 [runs/2026-12-04-push-preview.txt](runs/2026-12-04-push-preview.txt)。
