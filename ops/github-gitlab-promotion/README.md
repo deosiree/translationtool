@@ -89,3 +89,5 @@ git ls-remote upstream refs/heads/develop
 脚本预演原始输出见 [runs/2026-12-04-preview.txt](runs/2026-12-04-preview.txt)。
 
 推送前未写入的最终校验输出见 [runs/2026-12-04-push-preview.txt](runs/2026-12-04-push-preview.txt)。
+
+直推和推后远端读回见 [runs/2026-12-04-push-result.txt](runs/2026-12-04-push-result.txt)。
