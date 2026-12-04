@@ -19,7 +19,7 @@
 
 ## 安全检查
 
-读取 GitHub/GitLab 远端使用 SSH。脚本不读取凭据。构建和推送前确认工作区干净、远端身份和 refs 正确、GitLab 基线是发布分支祖先、后端差异为空、路径全部通过 allowlist。所有 Markdown 文档扫描 `github.com`、Issue 编号和 PR 链接；命中即停止，不自动改写产品资料。
+读取 GitHub/GitLab 远端使用 SSH。脚本不读取凭据。构建前确认工作区干净；推送前检查已跟踪文件与暂存区，未跟踪文件不会进入提交树。构建和推送前确认远端身份和 refs 正确、GitLab 基线是发布分支祖先、后端差异为空、路径全部通过 allowlist。候选提交树中的 Markdown、HTML、TXT、RST 文档扫描 `github.com`、Issue 编号和 PR 链接；命中即停止，不自动改写产品资料。
 
 ## 状态与日志
 

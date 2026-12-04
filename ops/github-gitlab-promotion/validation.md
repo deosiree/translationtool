@@ -19,12 +19,14 @@
 ```powershell
 powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Preview
 npm -C translation run review
-pnpm -C translation build
+corepack pnpm@10.33.2 -C translation build
 powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Build -Execute
+powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Verify
+powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Push
 powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Push -Execute
 git ls-remote upstream refs/heads/develop
 ```
 
 ## 验收证据
 
-实际运行后填写 `runs/` 记录；未运行项注明原因，不以计划命令代替结果。
+实际运行后填写 `runs/` 记录；未运行项注明原因，不以计划命令代替结果。推送验证读取本地 `ups-dev` commit tree，不读取工作区未跟踪文件。

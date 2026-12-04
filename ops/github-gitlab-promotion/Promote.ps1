@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Preview', 'Build', 'Push')]
+    [ValidateSet('Preview', 'Build', 'Verify', 'Push')]
     [string]$Action = 'Preview',
     [switch]$Execute,
     [string]$GitHubRemote = 'origin',
@@ -78,19 +78,28 @@ function Assert-SourceDocumentsSanitized {
 }
 
 function Assert-AllTrackedDocumentsSanitized {
-    $pattern = '(?i)(github\.com|\bissue\s*#\s*\d+|\bpr\s*#\s*\d+|\bissues/\d+|\bpull/\d+)'
-    $paths = @(Invoke-Git @('-c', 'core.quotePath=false', 'ls-files'))
-    $extensions = @('.md', '.html', '.txt', '.rst')
-    foreach ($path in $paths) {
-        if ($path.StartsWith('.github/workflows/', [StringComparison]::Ordinal)) {
-            continue
-        }
-        if ([IO.Path]::GetExtension($path) -notin $extensions) {
-            continue
-        }
-        if ((Test-Path -LiteralPath $path -PathType Leaf) -and (Get-Content -LiteralPath $path -Raw) -match $pattern) {
-            throw "候选文档含 GitHub 仓库、Issue 或 PR 信息，停止发布：$path"
-        }
+    param([string]$Revision)
+
+    $pattern = '(github\.com|issue[[:space:]]*#[[:space:]]*[0-9]+|pr[[:space:]]*#[[:space:]]*[0-9]+|issues/[0-9]+|pull/[0-9]+)'
+    $gitArgs = @('grep', '-i', '-n', '-I', '-E', $pattern)
+    if (-not [string]::IsNullOrWhiteSpace($Revision)) {
+        $gitArgs += $Revision
+    }
+    $gitArgs += @('--', '*.md', '*.html', '*.txt', '*.rst')
+    $matches = & git @gitArgs 2>&1
+    if ($LASTEXITCODE -eq 0) {
+        $paths = @($matches | ForEach-Object {
+            $line = $_.ToString()
+            $first = $line.IndexOf(':')
+            $second = $line.IndexOf(':', $first + 1)
+            if ($first -ge 0 -and $second -gt $first) {
+                $line.Substring($first + 1, $second - $first - 1)
+            }
+        } | Select-Object -Unique)
+        throw "候选文档含 GitHub 仓库、Issue 或 PR 信息：$($paths -join ', ')"
+    }
+    if ($LASTEXITCODE -ne 1) {
+        throw "Git 文档扫描失败：$($matches -join [Environment]::NewLine)"
     }
 }
 
@@ -115,9 +124,10 @@ try {
     }
 
     if ($Execute -and $Action -in @('Build', 'Push')) {
-        $dirty = @(Invoke-Git @('status', '--porcelain'))
+        $statusArgs = if ($Action -eq 'Build') { @('status', '--porcelain') } else { @('status', '--porcelain', '--untracked-files=no') }
+        $dirty = @(Invoke-Git $statusArgs)
         if ($dirty.Count -gt 0) {
-            throw '工作区必须干净；先提交或安全保存现有改动。'
+            throw '已跟踪文件和暂存区必须干净；先提交或安全保存现有改动。'
         }
     }
 
@@ -141,7 +151,9 @@ try {
     $changes.Excluded | ForEach-Object { Write-Host "  - $_" }
 
     $documents = @($changes.Allowed | Where-Object { $_.EndsWith('.md', [StringComparison]::OrdinalIgnoreCase) })
-    Assert-SourceDocumentsSanitized $documents
+    if ($Action -in @('Preview', 'Build')) {
+        Assert-SourceDocumentsSanitized $documents
+    }
 
     & git diff --quiet "$GitLabRemote/$GitLabBranch" "$GitHubRemote/$GitHubBranch" -- translationtoolservice terminology-agent
     if ($LASTEXITCODE -ne 0) {
@@ -152,11 +164,11 @@ try {
         Write-Host '预演完成，未创建分支、提交或推送。'
         return
     }
-    if (-not $Execute) {
-        throw "Action=$Action 需要显式 -Execute；未执行变更。"
-    }
-
     if ($Action -eq 'Build') {
+        if (-not $Execute) {
+            Write-Host '构建条件通过；添加 -Execute 才会创建本地分支和提交。'
+            return
+        }
         & git show-ref --verify --quiet "refs/heads/$PromotionBranch"
         if ($LASTEXITCODE -eq 0) {
             throw "本地分支已存在：$PromotionBranch；检查现有候选后再决定如何处理。"
@@ -179,7 +191,7 @@ try {
             if ($unexpected.Count -gt 0) {
                 throw "候选包含未允许路径：$($unexpected -join ', ')"
             }
-            Assert-AllTrackedDocumentsSanitized
+            Assert-AllTrackedDocumentsSanitized ''
             & git diff --cached --quiet "$GitLabRemote/$GitLabBranch" -- translationtoolservice terminology-agent
             if ($LASTEXITCODE -ne 0) {
                 throw '候选提交修改后端路径。'
@@ -198,27 +210,34 @@ try {
         return
     }
 
-    if ($Action -eq 'Push') {
-        $currentBranch = (Invoke-Git @('branch', '--show-current') | Select-Object -First 1).Trim()
-        if ($currentBranch -ne $PromotionBranch) {
-            throw "当前分支是 $currentBranch；切换到 $PromotionBranch 后再推送。"
+    if ($Action -in @('Verify', 'Push')) {
+        $candidateRef = "refs/heads/$PromotionBranch"
+        & git show-ref --verify --quiet $candidateRef
+        if ($LASTEXITCODE -ne 0) {
+            throw "本地发布分支不存在：$PromotionBranch"
         }
-        & git merge-base --is-ancestor "$GitLabRemote/$GitLabBranch" HEAD
+        & git merge-base --is-ancestor "$GitLabRemote/$GitLabBranch" $candidateRef
         if ($LASTEXITCODE -ne 0) {
             throw '发布分支不包含当前 GitLab develop；目标已前进，请重新构建。'
         }
-        Assert-BackendMatchesBase 'HEAD'
+        Assert-BackendMatchesBase $candidateRef
 
-        $candidatePaths = @(Invoke-Git @('-c', 'core.quotePath=false', 'diff', '--name-only', "$GitLabRemote/$GitLabBranch", 'HEAD'))
+        $candidatePaths = @(Invoke-Git @('-c', 'core.quotePath=false', 'diff', '--name-only', "$GitLabRemote/$GitLabBranch", $candidateRef))
         $unexpected = @($candidatePaths | Where-Object { -not (Test-AllowedPath $_) })
         if ($unexpected.Count -gt 0) {
             throw "候选包含未允许路径：$($unexpected -join ', ')"
         }
-        Assert-AllTrackedDocumentsSanitized
+        Assert-AllTrackedDocumentsSanitized $candidateRef
+
+        if ($Action -eq 'Verify' -or -not $Execute) {
+            Write-Host "发布验证通过，未推送。候选 SHA: $((Invoke-Git @('rev-parse', $candidateRef) | Select-Object -First 1).Trim())"
+            Write-Host '添加 -Execute 才会直接推送至 GitLab develop。'
+            return
+        }
 
         Invoke-Git @('push', $GitLabRemote, "refs/heads/${PromotionBranch}:refs/heads/${GitLabBranch}") | Out-Null
         $publishedSha = ((Invoke-Git @('ls-remote', $GitLabRemote, "refs/heads/$GitLabBranch") | Select-Object -First 1).ToString() -split '\s+')[0]
-        $candidateSha = (Invoke-Git @('rev-parse', 'HEAD') | Select-Object -First 1).Trim()
+        $candidateSha = (Invoke-Git @('rev-parse', $candidateRef) | Select-Object -First 1).Trim()
         if ($publishedSha -ne $candidateSha) {
             throw "推送后远端 SHA 不匹配：candidate=$candidateSha remote=$publishedSha"
         }

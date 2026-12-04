@@ -59,9 +59,13 @@ powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Buil
 检查候选提交的完整差异和日志，再执行直推：
 
 ```powershell
+powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Verify
+powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Push
 powershell -NoProfile -File ops/github-gitlab-promotion/Promote.ps1 -Action Push -Execute
 git ls-remote upstream refs/heads/develop
 ```
+
+`Build` 会切到本地 `ups-dev` 并创建单个发布提交。之后可切回 Issue 分支，再运行 `Verify` 和 `Push`；脚本按本地 `ups-dev` 的提交树推送，不要求当前 checkout 在该分支。`Push` 不带 `-Execute` 时只验证，不会推送。真正推送时脚本检查已跟踪文件与暂存区干净，未跟踪本地文件不会进入推送对象。切换分支时若 Git 提示未跟踪文件冲突，应保留文件并先处理工作树，不要删除本地资料。
 
 脚本不强推。若 GitLab `develop` 在构建后前进，脚本会拒绝发布；先把新基线合入 GitHub `develop`，再从新 GitLab 基线重新构建。不要用旧候选覆盖新目标。
 
@@ -81,4 +85,5 @@ git ls-remote upstream refs/heads/develop
 每次运行在 `runs/` 新增一份记录，至少保存日期、机器/工具版本、GitHub 与 GitLab 起止 SHA、完整候选路径清单、排除原因、命令及退出码、差异检查、验证结果、未运行项和阻塞项。不要记录 token、密码或可用于认证的 URL。
 
 本次初始执行记录见 [runs/2026-12-04.md](runs/2026-12-04.md)，GitHub 相对共同基点的 154 条路径快照见 [runs/2026-12-04-origin-paths.txt](runs/2026-12-04-origin-paths.txt)。
+
 脚本预演原始输出见 [runs/2026-12-04-preview.txt](runs/2026-12-04-preview.txt)。
