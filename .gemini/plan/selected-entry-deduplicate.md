@@ -158,3 +158,37 @@
 - 已创建 [PR #9](https://github.com/deosiree/translationtool/pull/9)。远端读回：目标 `develop`，提交 `a5820e0657a2242bbb53374eaaab8eae9d90d73e`；[Issue #8](https://github.com/deosiree/translationtool/issues/8) 仍开放，已识别 `Closes #8` 关联。
 - 独立审查指出切换去重会静默丢弃子行草稿；修复后通过复核，未发现新阻断。验证命令、结果与未运行项见 [故事验证记录](../../translation/docs/stories/US-selected-entry-batch-edit-deduplicate.md)。
 - 当前停在 HITL-2，等待人工审查。远端读回时前端构建和 Docker 镜像 CI 尚未结束。
+
+## 9. Issue #14：聚合批量保存收敛与稳定重试
+
+### 产品契约增补（HITL-1 已确认）
+
+- 代表行自身只保存相对本会话持久化基线实际变化的字段。
+- 子行按代表行当前非空译文收敛，即使代表行没有修改该译文；已等值成员跳过。
+- `null`、`undefined`、空字符串和纯空白均按 `isBlankTranslation` 视为空值，不传播到子行。代表行主动清空时可保存代表行自身的清空，子行保留各自译文。
+- 代表行未修改的 `entry` 不传播；明确修改 `entry` 时沿用既有可保存字段范围。
+- 各成员以自己的持久化词条构造逐 ID payload，并按自己的原文、长度和启用规则校验。仅明确成功 ID 移出；失败、异常和响应遗漏成员保留重试。
+- 部分失败后保留仍未完成的目标值。换代表后未编辑直接重试，不把新代表其他已有非空译文扩成目标；代表行明确修改的字段可更新或增加目标。
+
+### 实现范围
+
+- 依据仓库：`deosiree/translationtool`，诊断基线 `develop@8ffc50a299c2af3dd0675f5a42aa8a0abc5ad290`。
+- Issue：[Issue #14：聚合批量保存按非空代表译文收敛子行](https://github.com/deosiree/translationtool/issues/14)；实现分支 `feat/issue-14-grouped-save-converge`，PR 目标 `develop`。
+- 仅改前端聚合保存、相邻批量保存提交原语、回归测试和本计划记录；不改 API、数据库或后端，不覆盖后端并发语义，不重写整个模态框状态系统。
+
+### 验收与停止点
+
+- [x] 覆盖代表行未改仍同步非空译文、空值保留、代表主动清空、未改原文不传播及成员底板字段保留。
+- [x] 覆盖成员自身校验、逐 ID 部分成功、响应遗漏、异常保留、等值跳过和无有效候选零请求。
+- [x] 覆盖换代表后不编辑重试保持目标集合，以及新代表显式修改译文后只向剩余成员扩展该目标。
+- [x] 聚焦与全量 Vitest、`npm -C translation run review`、`pnpm -C translation build` 及独立 diff 审查均有真实结果。
+- [x] 已推送并创建关联 #14 的 PR，停在 HITL-2；本地真实 UI 验收留给用户审查阶段。
+
+### 验证结果与当前状态
+
+- 聚焦 Vitest：`useGroupedBatchSave.test.js`、`usePreTranslateEdit.test.js`、`createVersionModal.preTranslate.test.js`、`BatchEditTable.test.js` 共 70 项通过。
+- 全量 Vitest：100 个文件、1122 项通过。`npm -C translation run review`：扫描 257 个文件，通过。`pnpm -C translation build`：通过，带 Browserslist、Node 弃用和资源体积提示。
+- 受影响 JS 文件 ESLint：无错误、无警告。全仓 `translation lint` 运行但失败（35 errors、932 warnings）；批量编辑模态框的 `_pendingOk` 保留键错误在基线已存在。
+- 最终独立只读 diff 审查未发现 Critical/Major；建议的零候选陈旧错误已修复并复核。
+- 提交：`125cd926a778d98edbc73f23b21d2b8bf3d86e41`。PR：[ #15：聚合批量保存按非空代表译文收敛子行](https://github.com/deosiree/translationtool/pull/15)，目标 `develop`，`Closes #14`。PR 已开放；创建后读回时 CI 检查仍在运行。
+- 用户本地 UI / 浏览器实测：`not-run`，等待 HITL-2 人工审查。
