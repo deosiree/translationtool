@@ -114,7 +114,10 @@
   >
     <a-dropdown :visible="treeContextmenu.visible">
       <template #overlay>
-        <a-menu>
+        <a-menu
+          ref="treeContextmenuMenu"
+          @contextmenu.prevent
+        >
           <a-menu-item
             v-if="$currentDepartment && $currentDepartment.ops.has('needIP')"
             :disabled="updateTaskStatusMap[treeContextmenu.node.key] === '1'"
@@ -216,20 +219,14 @@
               treeContextmenu.node.type != 'department' &&
               treeContextmenu.node.type != 'common'
             "
+            @click="
+              requestDeleteClassify(
+                treeContextmenu.node.key,
+                treeContextmenu.node.type
+              )
+            "
           >
-            <a-popconfirm
-              title="确定要删除吗?"
-              ok-text="是"
-              cancel-text="否"
-              @confirm="
-                deleteClassify(
-                  treeContextmenu.node.key,
-                  treeContextmenu.node.type
-                )
-              "
-            >
-              删除
-            </a-popconfirm>
+            删除
           </a-menu-item>
           <a-menu-item
             v-if="
@@ -311,6 +308,7 @@ import {
   LeftOutlined,
   RightOutlined,
 } from "@ant-design/icons-vue";
+import { markRaw } from "vue";
 import ProductEntry from "@/views/entry/productEntry.vue";
 import ProductVersion from "@/views/entry/productVersion.vue";
 import CommonEntry from "@/views/entry/commonEntry.vue";
@@ -382,10 +380,17 @@ export default {
         clientX: 0,
         clientY: 0,
       },
+      treeContextmenuRequestId: 0,
+      expandBranchStatusRequestId: 0,
+      treeDeleteConfirmModal: null,
       // 是否启用本地 Mock 分类树，方便在无法访问内网时调试交互
       useMockClassTree: false,
     };
   },
+  /**
+   * 初始化页面数据并注册尺寸与树菜单监听。
+   * @returns {void} 完成页面挂载初始化。
+   */
   mounted() {
     let _this = this;
     this.$nextTick(() => {
@@ -399,13 +404,22 @@ export default {
     });
 
     // 全局点击关闭右键菜单
-    document.addEventListener("click", this.hideTreeContextmenu);
+    document.addEventListener("click", this.hideTreeContextmenu, true);
   },
+  /**
+   * 移除页面监听并失效尚未完成的菜单请求。
+   * @returns {void} 清理页面副作用。
+   */
   unmounted() {
     //注销window.onresize事件
     window.onresize = null;
 
-    document.removeEventListener("click", this.hideTreeContextmenu);
+    document.removeEventListener("click", this.hideTreeContextmenu, true);
+    this.treeContextmenuRequestId += 1;
+    this.expandBranchStatusRequestId += 1;
+    const deleteConfirmModal = this.treeDeleteConfirmModal;
+    this.treeDeleteConfirmModal = null;
+    deleteConfirmModal?.destroy();
   },
   methods: {
     // ==================== 生命周期和初始化相关 ====================
@@ -417,8 +431,13 @@ export default {
     handleTreeAreaContextMenu(e) {
       // 空白区域右键：仅阻止浏览器默认菜单，不展示自定义菜单
     },
-    // 在methods中添加onExpandTree方法
-    onExpandTree(expandedKeys, { expanded, node }) {
+    /**
+     * 展开分类时后台查询分支状态，不阻塞树操作。
+     * @param {Array<string>} _expandedKeys 当前展开节点 ID。
+     * @param {Object} context 展开状态与节点信息。
+     * @returns {void} 启动后台状态查询。
+     */
+    onExpandTree(_expandedKeys, { expanded, node }) {
       // 展开状态树时，如果是分类节点，执行查询分支新建状态的函数
       if (expanded && node.dataRef.type === "classify") {
         this.getCreateBranchStatus(node.dataRef.key);
@@ -713,10 +732,50 @@ export default {
         this.classifyModalTitle = "编辑模块";
       }
     },
-    // 删除分类或产品
-    deleteClassify(treeKey, type) {
-      console.log("删除分类或产品", treeKey, type);
-
+    /**
+     * 打开独立删除确认，并在确认时删除固定的树节点。
+     * @param {string} treeKey 待删除节点 ID。
+     * @param {string} type 待删除节点类型。
+     * @returns {void} 显示确认框。
+     */
+    requestDeleteClassify(treeKey, type) {
+      this.hideTreeContextmenu();
+      if (
+        !this.$store.state.admin ||
+        type === "department" ||
+        type === "common"
+      ) return;
+      if (this.treeDeleteConfirmModal) return;
+      let deletion;
+      let modal;
+      modal = AntModal.confirm({
+        appContext: this.$.appContext,
+        title: "确认删除",
+        content: "删除后无法恢复，确定要删除吗？",
+        getContainer: () => document.body,
+        okText: "确定",
+        cancelText: "取消",
+        afterClose: () => {
+          if (this.treeDeleteConfirmModal === modal) {
+            this.treeDeleteConfirmModal = null;
+          }
+        },
+        onOk: () => {
+          if (this.treeDeleteConfirmModal !== modal) {
+            return Promise.resolve();
+          }
+          deletion ??= this.deleteClassify(treeKey);
+          return deletion;
+        },
+      });
+      this.treeDeleteConfirmModal = markRaw(modal);
+    },
+    /**
+     * 删除已确认的分类、产品或模块，并按响应结果更新页面。
+     * @param {string} treeKey 已确认节点 ID。
+     * @returns {Promise<void>} 删除完成或失败后的处理结果。
+     */
+    deleteClassify(treeKey) {
       // 本地 Mock 模式：只在前端内存里删除节点，不调真实接口
       if (this.useMockClassTree) {
         const removeNode = (nodes, key) => {
@@ -742,29 +801,35 @@ export default {
         } else {
           message.warning("未在 Mock 树中找到该节点");
         }
-        return;
+        return Promise.resolve();
       }
 
-      let data = [treeKey];
-      deleteEntryClassfy(data).then((res) => {
-        // 删除产品，分类，模块都是复用deleteEntryClassfy这个接口
-        message.success("删除成功！");
-        this.getClassTree();
-      });
-      // if (type === "product") {
-      //   let data = [treeKey];
-      //   deleteEntryClassfy(data).then((res) => {});
-      //   deleteProduct(data).then((res) => {
-      //     message.success("删除成功！");
-      //     this.getClassTree();
-      //   });
-      // } else if (type === "classify" || type === "module") {
-      //   let data = [treeKey];
-      //   deleteEntryClassfy(data).then((res) => {
-      //     message.success("删除成功！");
-      //     this.getClassTree();
-      //   });
-      // }
+      return deleteEntryClassfy([treeKey])
+        .then((res) => {
+          // 删除产品，分类，模块都是复用deleteEntryClassfy这个接口
+          // 登录失效拦截器已提示并跳转，返回 code 205 信封时不重复提示。
+          if (res?.code === 205) return;
+          if (res?.code !== 200 || res?.data !== "删除词条分类成功") {
+            message.error(res?.data || res?.message || "删除失败！");
+            return;
+          }
+          message.success("删除成功！");
+          this.getClassTree();
+        })
+        .catch((error) => {
+          // 普通业务拒绝已由响应拦截器提示；HTTP 与网络错误需要本页提示。
+          const alreadyNotifiedResponse =
+            !error?.isAxiosError &&
+            !error?.response &&
+            typeof error?.status === "number";
+          if (!alreadyNotifiedResponse) {
+            message.error(
+              error?.response?.data?.message ||
+                error?.message ||
+                "删除失败，请检查网络后重试！"
+            );
+          }
+        });
     },
     // 产品权限分配
     productAuthority(treeKey) {
@@ -812,9 +877,15 @@ export default {
         this.currentClickProduct = node;
       }
     },
-    // 目录树右击事件
+    /**
+     * 处理树节点右键并只允许最新请求打开菜单。
+     * @param {Object} e Ant Design Vue Tree 的右键事件。
+     * @returns {Promise<void>} 完成状态查询和菜单更新。
+     */
     async rightClickTree(e) {
       // console.log("触发右击事件", e);
+      this.hideTreeContextmenu();
+      const requestId = ++this.treeContextmenuRequestId;
       const treeKey = e.node.dataRef.key;
       // console.log("classfyID",treeKey);
       this.selectedTreeKeys = [treeKey];
@@ -859,21 +930,52 @@ export default {
         }
       }
 
-      // 若是分类，执行一个查询分支新建状态的函数
-      if (e.node.dataRef.type === "classify") {
-        await this.getCreateBranchStatus(treeKey);
-      }
+      if (requestId !== this.treeContextmenuRequestId) return;
 
       // 更新右键菜单状态（节点右键时才打开菜单）
       this.treeContextmenu.node = e.node.dataRef;
       this.treeContextmenu.clientX = e.event.clientX;
       this.treeContextmenu.clientY = e.event.clientY;
+      if (e.node.dataRef.type === "classify") {
+        this.createbranchStatus = "未执行";
+      }
       this.treeContextmenu.visible = true;
+      // 分支状态只影响菜单辅助文案，不应阻塞菜单和删除操作。
+      if (e.node.dataRef.type === "classify") {
+        this.getCreateBranchStatus(treeKey, requestId);
+      }
     },
-    // 查询分支新建状态
-    async getCreateBranchStatus(treeKey) {
-      getLangDirImportTaskState({ id: treeKey })
+    /**
+     * 后台查询分类节点分支状态，并忽略已失效请求对共享状态的写入。
+     * @param {string} treeKey 分类节点 ID。
+     * @param {number} [requestId] 发起查询的右键菜单请求标识。
+     * @returns {Promise<void>} 完成分支状态查询。
+     */
+    getCreateBranchStatus(treeKey, requestId) {
+      const queryId = requestId ?? ++this.expandBranchStatusRequestId;
+      const contextMenuRequestId = this.treeContextmenuRequestId;
+      /**
+       * 判断查询是否仍拥有当前共享分支状态。
+       * @returns {boolean} 当前查询是否可更新菜单状态。
+       */
+      const isCurrentRequest = () => {
+        if (requestId !== undefined) {
+          return (
+            queryId === this.treeContextmenuRequestId &&
+            this.treeContextmenu.visible &&
+            this.treeContextmenu.node?.key === treeKey
+          );
+        }
+        return (
+          queryId === this.expandBranchStatusRequestId &&
+          contextMenuRequestId === this.treeContextmenuRequestId &&
+          !this.treeContextmenu.visible
+        );
+      };
+
+      return getLangDirImportTaskState({ id: treeKey })
         .then((res) => {
+          if (!isCurrentRequest()) return;
           switch (res.data.state) {
             case "0":
               this.createbranchStatus = "未执行";
@@ -992,25 +1094,30 @@ export default {
         this.$refs.productEntry.setTableHeight();
       }
     },
+    /**
+     * 关闭树右键菜单；事件来自当前菜单时保留其内部交互。
+     * @param {Event} [event] 触发关闭的文档点击事件。
+     * @returns {void} 更新菜单可见状态。
+     */
     hideTreeContextmenu(event) {
       // 兼容两种调用方式：
       // 1) 作为 document.click 的回调（带 event 参数）
       // 2) 在模板/代码中直接调用 hideTreeContextmenu()（无参数）
 
-      // 如果是全局 document 点击触发，且点击发生在 Dropdown/Popconfirm 内部，则不关闭菜单
+      // 如果点击发生在当前树菜单实例内，保留菜单供其点击处理器执行。
       if (event && event.target) {
-        const target = event.target;
-        const dropdown = document.querySelector(".ant-dropdown");
-        const popover = document.querySelector(".ant-popover"); // Popconfirm 内部使用的类名
-
+        const menu = this.$refs.treeContextmenuMenu;
+        const menuElement = menu?.$el || menu;
+        const eventPath = event.composedPath ? event.composedPath() : [];
         if (
-          (dropdown && dropdown.contains(target)) ||
-          (popover && popover.contains(target))
+          (menuElement && menuElement.contains(event.target)) ||
+          (menuElement && eventPath.includes(menuElement))
         ) {
           return;
         }
       }
 
+      this.treeContextmenuRequestId += 1;
       this.treeContextmenu.visible = false;
     },
     // ==================== UI控制相关 ====================
